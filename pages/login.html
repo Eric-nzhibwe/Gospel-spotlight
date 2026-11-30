@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/auth.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body class="auth-body">
+
+  <div class="auth-bg"><div class="auth-bg-overlay"></div></div>
+
+  <div class="auth-wrapper">
+
+    <a href="../index.html" class="auth-brand">
+      Gospel <span class="accent">Spotlight</span>
+    </a>
+
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="auth-icon-wrap"><i class="fa-solid fa-right-to-bracket"></i></div>
+        <h1 class="auth-title">Welcome Back</h1>
+        <p class="auth-subtitle">Sign in to your Gospel Spotlight account.</p>
+      </div>
+
+      <form id="loginForm" class="auth-form" novalidate>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-envelope input-icon"></i>
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <span class="field-error" id="emailErr"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="password">
+            Password
+            <a href="forgot.html" class="auth-link forgot-link">Forgot password?</a>
+          </label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-lock input-icon"></i>
+            <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="toggle-pw" aria-label="Toggle password" onclick="togglePw('password','eyePw')">
+              <i class="fa-solid fa-eye" id="eyePw"></i>
+            </button>
+          </div>
+          <span class="field-error" id="passwordErr"></span>
+        </div>
+
+        <div class="form-check">
+          <input type="checkbox" id="remember" />
+          <label for="remember">Keep me signed in</label>
+        </div>
+
+        <div class="form-error" id="formError"></div>
+
+        <button type="submit" class="btn-auth" id="submitBtn">
+          <span id="btnText"><i class="fa-solid fa-right-to-bracket"></i> Sign In</span>
+          <span id="btnLoader" class="hidden"><i class="fa-solid fa-circle-notch fa-spin"></i> Signing in…</span>
+        </button>
+
+      </form>
+
+      <p class="auth-switch">Don't have an account? <a href="signup.html" class="auth-link">Create one free</a></p>
+    </div>
+
+    <p class="auth-footer-note">&copy; 2027 Gospel Spotlight. All rights reserved</p>
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/login.js"></script>
+</body>
+</html>

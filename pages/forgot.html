@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Password – Gospel Spotlight 2027</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/auth.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body class="auth-body">
+
+  <div class="auth-bg"><div class="auth-bg-overlay"></div></div>
+
+  <div class="auth-wrapper">
+
+    <a href="../index.html" class="auth-brand">
+      Gospel <span class="accent">Spotlight</span>
+      <span class="auth-brand-year">2027</span>
+    </a>
+
+    <div class="auth-card" id="forgotCard">
+      <div class="auth-card-header">
+        <div class="auth-icon-wrap"><i class="fa-solid fa-key"></i></div>
+        <h1 class="auth-title">Reset Password</h1>
+        <p class="auth-subtitle">Enter your email and we'll send reset instructions.</p>
+      </div>
+
+      <form id="forgotForm" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-envelope input-icon"></i>
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <span class="field-error" id="emailErr"></span>
+        </div>
+
+        <div class="form-error" id="formError"></div>
+
+        <button type="submit" class="btn-auth" id="submitBtn">
+          <span id="btnText"><i class="fa-solid fa-paper-plane"></i> Send Reset Link</span>
+          <span id="btnLoader" class="hidden"><i class="fa-solid fa-circle-notch fa-spin"></i> Sending…</span>
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        <a href="login.html" class="auth-link"><i class="fa-solid fa-arrow-left"></i> Back to Sign In</a>
+      </p>
+    </div>
+
+    <div class="auth-card success-card hidden" id="successCard">
+      <div class="auth-card-header">
+        <div class="auth-icon-wrap success"><i class="fa-solid fa-circle-check"></i></div>
+        <h1 class="auth-title">Check Your Email</h1>
+        <p class="auth-subtitle">
+          If that email is registered, a reset link has been sent.
+          Check your inbox and follow the instructions.
+        </p>
+      </div>
+      <a href="login.html" class="btn-auth" style="text-decoration:none; text-align:center; display:block;">
+        <i class="fa-solid fa-right-to-bracket"></i> Back to Sign In
+      </a>
+    </div>
+
+    <p class="auth-footer-note">&copy; 2027 Gospel Spotlight · Zambia</p>
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/forgot.js"></script>
+</body>
+</html>
