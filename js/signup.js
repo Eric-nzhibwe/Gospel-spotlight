@@ -4,7 +4,33 @@ GS.requireGuest();
 
 const form = document.getElementById('signupForm');
 
-// Password strength meter
+// ── Pre-select entry type from URL param or sessionStorage ────
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const type   = params.get('type') || sessionStorage.getItem('gs_entry_type') || 'individual';
+  const radio  = document.querySelector(`input[name="entryType"][value="${type}"]`);
+  if (radio) radio.checked = true;
+  toggleGroupFields(type === 'group');
+})();
+
+// ── Show/hide group fields on radio change ────────────────────
+document.querySelectorAll('input[name="entryType"]').forEach(radio => {
+  radio.addEventListener('change', function () {
+    toggleGroupFields(this.value === 'group');
+    sessionStorage.setItem('gs_entry_type', this.value);
+  });
+});
+
+function toggleGroupFields(show) {
+  document.getElementById('groupNameField').classList.toggle('hidden', !show);
+  document.getElementById('groupSizeField').classList.toggle('hidden', !show);
+}
+
+function getEntryType() {
+  return document.querySelector('input[name="entryType"]:checked')?.value || 'individual';
+}
+
+// ── Password strength meter ───────────────────────────────────
 document.getElementById('password').addEventListener('input', function () {
   const val  = this.value;
   const bar  = document.getElementById('pwBar');
@@ -25,14 +51,17 @@ document.getElementById('password').addEventListener('input', function () {
   lbl.style.color           = colors[strength];
 });
 
+// ── Validation ────────────────────────────────────────────────
 function validate() {
   let valid = true;
   clearFieldErrors(
     'firstNameErr','lastNameErr','emailErr',
-    'phoneErr','provinceErr','passwordErr','confirmPasswordErr','termsErr'
+    'phoneErr','provinceErr','passwordErr','confirmPasswordErr','termsErr',
+    'groupNameErr','groupSizeErr'
   );
   showFormError('formError', '');
 
+  const entryType = getEntryType();
   const firstName = document.getElementById('firstName').value.trim();
   const lastName  = document.getElementById('lastName').value.trim();
   const email     = document.getElementById('email').value.trim();
@@ -73,14 +102,27 @@ function validate() {
 
   if (!terms) { showFieldError('termsErr', 'You must agree to the Terms & Conditions.'); valid = false; }
 
+  // Group-specific validation
+  if (entryType === 'group') {
+    const groupName = document.getElementById('groupName').value.trim();
+    const groupSize = document.getElementById('groupSize').value;
+    if (!groupName) { showFieldError('groupNameErr', 'Group name is required.'); valid = false; }
+    if (!groupSize || Number(groupSize) < 2) {
+      showFieldError('groupSizeErr', 'Enter the number of members (minimum 2).'); valid = false;
+    }
+  }
+
   return valid;
 }
 
+// ── Submit ────────────────────────────────────────────────────
 form.addEventListener('submit', function (e) {
   e.preventDefault();
   if (!validate()) return;
 
   setLoading(true);
+
+  const entryType = getEntryType();
 
   setTimeout(() => {
     const result = GS.createUser({
@@ -91,6 +133,10 @@ form.addEventListener('submit', function (e) {
       phone:      document.getElementById('phone').value.trim(),
       province:   document.getElementById('province').value,
       password:   document.getElementById('password').value,
+      entryType,
+      groupName:  entryType === 'group' ? document.getElementById('groupName').value.trim() : '',
+      groupSize:  entryType === 'group' ? Number(document.getElementById('groupSize').value) : 1,
+      regFee:     entryType === 'group' ? 450 : 250,
     });
 
     setLoading(false);
@@ -100,6 +146,7 @@ form.addEventListener('submit', function (e) {
       return;
     }
 
+    sessionStorage.removeItem('gs_entry_type');
     GS.setSession(result.user);
     window.location.href = 'dashboard.html';
   }, 900);

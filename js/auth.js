@@ -36,6 +36,10 @@ const GS = {
       email:     user.email,
       phone:     user.phone,
       province:  user.province,
+      entryType: user.entryType || 'individual',
+      groupName: user.groupName || '',
+      groupSize: user.groupSize || 1,
+      regFee:    user.regFee    || 250,
       feePaid:   user.feePaid,
       receipt:   user.receipt || null,
       createdAt: user.createdAt,
@@ -91,7 +95,7 @@ const GS = {
     return 'h_' + Math.abs(hash).toString(16) + '_' + pw.length;
   },
 
-  createUser({ firstName, lastName, stageName, email, phone, province, password }) {
+  createUser({ firstName, lastName, stageName, email, phone, province, password, entryType, groupName, groupSize, regFee }) {
     const users = this.getUsers();
     if (this.findUserByEmail(email)) {
       return { ok: false, error: 'An account with that email already exists.' };
@@ -105,6 +109,10 @@ const GS = {
       phone,
       province,
       password:  this.hashPassword(password),
+      entryType: entryType || 'individual',
+      groupName: groupName || '',
+      groupSize: groupSize || 1,
+      regFee:    regFee || 250,
       feePaid:   false,
       receipt:   null,
       createdAt: new Date().toISOString(),

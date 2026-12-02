@@ -1,30 +1,33 @@
 // Gospel Spotlight 2027 – App Script
 
-// ── Navbar: add .scrolled class after user scrolls past hero ──
+// ── Navbar scroll effect ──────────────────────────────────────
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   navbar.classList.toggle('scrolled', window.scrollY > 60);
+  updateActiveNav();
 });
 
-// ── Mobile nav toggle ──
-const navToggle  = document.getElementById('navToggle');
-const navLinks   = document.getElementById('navLinks');
-const menuIcon   = document.getElementById('menuIcon');
+// ── Mobile nav drawer toggle ──────────────────────────────────
+const navToggle = document.getElementById('navToggle');
+const navDrawer = document.getElementById('navDrawer');
+const menuIcon  = document.getElementById('menuIcon');
 
-navToggle.addEventListener('click', () => {
-  const isOpen = navLinks.classList.toggle('open');
-  menuIcon.className = isOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
-});
-
-// Close nav when a link is clicked
-navLinks.querySelectorAll('a').forEach(link => {
-  link.addEventListener('click', () => {
-    navLinks.classList.remove('open');
-    menuIcon.className = 'fa-solid fa-bars';
+if (navToggle && navDrawer) {
+  navToggle.addEventListener('click', () => {
+    const open = navDrawer.classList.toggle('hidden');
+    menuIcon.className = open ? 'fa-solid fa-bars' : 'fa-solid fa-xmark';
   });
-});
 
-// ── Smooth scroll (fallback for older browsers) ──
+  // Close drawer on link click
+  navDrawer.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => {
+      navDrawer.classList.add('hidden');
+      menuIcon.className = 'fa-solid fa-bars';
+    });
+  });
+}
+
+// ── Smooth scroll ─────────────────────────────────────────────
 document.querySelectorAll('a[href^="#"]').forEach(link => {
   link.addEventListener('click', function (e) {
     const target = document.querySelector(this.getAttribute('href'));
@@ -35,15 +38,44 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   });
 });
 
-// ── "Notify Me" form handler ──
+// ── Floating nav active state based on scroll position ───────
+function updateActiveNav() {
+  const sections  = ['home', 'vision', 'register', 'contact'];
+  const navLinks  = document.querySelectorAll('.fnav-link');
+
+  let current = 'home';
+  sections.forEach(id => {
+    const el = document.getElementById(id) || document.querySelector(`[id="${id}"], section#${id}`);
+    // For 'home' use the hero header
+    const target = id === 'home'
+      ? document.querySelector('.hero')
+      : document.getElementById(id);
+    if (target) {
+      const rect = target.getBoundingClientRect();
+      if (rect.top <= 120) current = id;
+    }
+  });
+
+  navLinks.forEach(link => {
+    link.classList.toggle('active', link.dataset.target === current);
+  });
+
+  // Also update top nav links
+  document.querySelectorAll('.nav-link').forEach(link => {
+    const href = link.getAttribute('href').replace('#', '');
+    link.classList.toggle('active', href === current);
+  });
+}
+
+// ── "Notify Me" form ──────────────────────────────────────────
 function handleForm(e) {
   e.preventDefault();
   const note = document.getElementById('form-note');
-  note.textContent = 'Thank you! You\'ll be the first to hear when details drop.';
+  note.textContent = "Thank you! You'll be the first to hear when details drop.";
   e.target.reset();
 }
 
-// ── Scroll fade-in for cards and key elements ──
+// ── Scroll fade-in ────────────────────────────────────────────
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
@@ -54,8 +86,11 @@ const observer = new IntersectionObserver((entries) => {
 }, { threshold: 0.1 });
 
 document.querySelectorAll(
-  '.obj-card, .info-item, .vision-text, .vision-quote, .reg-detail'
+  '.info-item, .vision-text, .vision-quote, .reg-detail, .feature-card'
 ).forEach(el => {
   el.classList.add('fade-in');
   observer.observe(el);
 });
+
+// Init
+updateActiveNav();

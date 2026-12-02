@@ -16,6 +16,7 @@
   <div class="auth-wrapper">
 
     <a href="../index.html" class="auth-brand">
+      <img src="../assets/logo.PNG" alt="Gospel Spotlight" class="auth-logo" />
       Gospel <span class="accent">Spotlight</span>
     </a>
 
@@ -44,6 +45,46 @@
       </div>
 
       <form id="signupForm" class="auth-form" novalidate>
+
+        <!-- Entry Type Selector -->
+        <div class="entry-type-selector">
+          <label class="et-option" id="optIndividual">
+            <input type="radio" name="entryType" value="individual" checked />
+            <span class="et-opt-inner">
+              <i class="fa-solid fa-user"></i>
+              <span class="et-opt-title">Individual</span>
+              <span class="et-opt-fee">K250</span>
+            </span>
+          </label>
+          <label class="et-option" id="optGroup">
+            <input type="radio" name="entryType" value="group" />
+            <span class="et-opt-inner">
+              <i class="fa-solid fa-people-group"></i>
+              <span class="et-opt-title">Group</span>
+              <span class="et-opt-fee">K450</span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Group name (shown only for group) -->
+        <div class="form-group hidden" id="groupNameField">
+          <label for="groupName">Group / Ensemble Name</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-people-group input-icon"></i>
+            <input type="text" id="groupName" placeholder="e.g. Voices of Praise" />
+          </div>
+          <span class="field-error" id="groupNameErr"></span>
+        </div>
+
+        <!-- Group size (shown only for group) -->
+        <div class="form-group hidden" id="groupSizeField">
+          <label for="groupSize">Number of Members</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-hashtag input-icon"></i>
+            <input type="number" id="groupSize" placeholder="e.g. 4" min="2" max="50" />
+          </div>
+          <span class="field-error" id="groupSizeErr"></span>
+        </div>
 
         <div class="form-row">
           <div class="form-group">

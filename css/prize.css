@@ -1,0 +1,479 @@
+/* =============================================
+   GOSPEL SPOTLIGHT 2027 – Prize Page CSS
+   ============================================= */
+
+.prize-body {
+  background: var(--darker);
+  color: var(--white-smoke);
+}
+
+/* =============================================
+   PRIZE HERO
+   ============================================= */
+.prize-hero {
+  position: relative;
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  padding-top: var(--nav-h);
+  margin: 10px 10px 0;
+  border-radius: 20px;
+}
+
+.prize-hero-bg {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/background.PNG') center center / cover no-repeat;
+  border-radius: 20px;
+}
+
+.prize-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 3, 0, 0.72);
+  border-radius: 20px;
+}
+
+.prize-hero-content {
+  position: relative;
+  z-index: 2;
+  padding: 60px 24px;
+  max-width: 760px;
+}
+
+.prize-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 9vw, 6rem);
+  font-weight: 900;
+  color: var(--white-smoke);
+  line-height: 1;
+  margin-bottom: 16px;
+  text-shadow: 0 4px 32px rgba(0,0,0,0.5);
+}
+
+.prize-hero-sub {
+  font-size: clamp(1rem, 2.5vw, 1.2rem);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--accent-light);
+  letter-spacing: 0.04em;
+}
+
+/* =============================================
+   PRIZE SECTION
+   ============================================= */
+.prize-section {
+  padding: 80px 0 60px;
+  background: var(--darker);
+}
+
+.prize-intro {
+  color: rgba(255,255,255,0.6);
+  font-size: 1rem;
+  max-width: 600px;
+  margin-bottom: 56px;
+  line-height: 1.7;
+}
+
+/* Podium layout — silver left, gold centre elevated, bronze right */
+.prize-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  gap: 16px;
+  align-items: end;
+}
+
+/* ── Base card ── */
+.prize-card {
+  border-radius: 18px;
+  padding: 36px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  transition: transform 0.25s;
+}
+.prize-card:hover { transform: translateY(-6px); }
+
+.prize-card.silver { background: #1c1c1c; border: 1px solid rgba(192,192,192,0.2); }
+.prize-card.bronze { background: #1c1c1c; border: 1px solid rgba(205,127,50,0.2); }
+
+/* Champion card */
+.prize-card.gold.champion {
+  background: linear-gradient(165deg, #2a1f00, #1a1300);
+  border: 1px solid rgba(184,134,11,0.4);
+  box-shadow: 0 20px 60px rgba(184,134,11,0.15);
+  margin-bottom: 0;
+  padding-top: 48px;
+}
+
+/* Crown above the champion card */
+.champion-crown {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 44px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(184,134,11,0.4);
+}
+
+/* Rank label */
+.prize-rank-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 16px;
+}
+
+/* Medal circle */
+.prize-medal-wrap { margin-bottom: 14px; }
+
+.prize-medal {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+}
+.gold-medal   { background: rgba(255,215,0,0.12);   color: #FFD700; }
+.silver-medal { background: rgba(192,192,192,0.12); color: #C0C0C0; }
+.bronze-medal { background: rgba(205,127,50,0.12);  color: #CD7F32; }
+
+/* Position name */
+.prize-place {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--white-smoke);
+  margin-bottom: 16px;
+}
+
+.prize-divider {
+  width: 40px;
+  height: 2px;
+  border-radius: 2px;
+  margin-bottom: 20px;
+}
+.gold   .prize-divider { background: var(--accent); }
+.silver .prize-divider { background: #C0C0C0; }
+.bronze .prize-divider { background: #CD7F32; }
+
+/* Cash amount */
+.prize-main-reward {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.prize-currency {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.5);
+  margin-top: 8px;
+}
+.prize-amount {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--white-smoke);
+  line-height: 1;
+}
+.prize-reward-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 20px;
+}
+
+/* Vehicle block (1st place only) */
+.prize-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(184,134,11,0.1);
+  border: 1px solid rgba(184,134,11,0.25);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  text-align: left;
+  width: 100%;
+}
+.prize-vehicle > i {
+  font-size: 1.8rem;
+  color: var(--accent-light);
+  flex-shrink: 0;
+}
+.prize-vehicle-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 2px;
+}
+.prize-vehicle-name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+
+/* Perks list */
+.prize-perks {
+  list-style: none;
+  text-align: left;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.prize-perks li {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.6);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.4;
+}
+.prize-perks li i { font-size: 0.7rem; flex-shrink: 0; }
+.gold   .prize-perks li i { color: var(--accent-light); }
+.silver .prize-perks li i { color: #C0C0C0; }
+.bronze .prize-perks li i { color: #CD7F32; }
+
+/* CTA buttons */
+.prize-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  padding: 11px 24px;
+  border-radius: var(--radius-pill);
+  width: 100%;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.prize-cta:hover { opacity: 0.85; transform: translateY(-1px); }
+
+.gold-cta   { background: var(--accent); color: #fff; border: 2px solid var(--accent); }
+.silver-cta { background: transparent; color: #C0C0C0; border: 2px solid rgba(192,192,192,0.4); }
+.bronze-cta { background: transparent; color: #CD7F32; border: 2px solid rgba(205,127,50,0.4); }
+
+/* =============================================
+   ENTRY FEE SECTION
+   ============================================= */
+.entry-fee-section {
+  padding: 60px 0;
+  background: #141414;
+}
+
+.entry-fee-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  background: #1c1c1c;
+  border-radius: 18px;
+  padding: 48px;
+  border: 1px solid rgba(184,134,11,0.15);
+}
+
+.entry-fee-title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--white-smoke);
+  margin: 10px 0 20px;
+}
+
+.entry-fee-amount {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.ef-currency {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.5);
+  margin-top: 8px;
+}
+.ef-number {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 900;
+  color: var(--accent-light);
+  line-height: 1;
+}
+.ef-per {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  align-self: flex-end;
+  margin-bottom: 10px;
+  margin-left: 4px;
+}
+
+.entry-fee-note {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.5);
+  line-height: 1.6;
+  max-width: 380px;
+}
+
+.ef-includes-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+
+.ef-includes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ef-includes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.7);
+}
+.ef-includes li i { color: var(--accent-light); font-size: 0.85rem; }
+
+/* =============================================
+   NOTICE
+   ============================================= */
+.notice-section {
+  padding: 40px 0;
+  background: var(--darker);
+}
+
+.notice-card {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  background: rgba(184,134,11,0.07);
+  border: 1px solid rgba(184,134,11,0.2);
+  border-radius: 14px;
+  padding: 28px 32px;
+}
+
+.notice-icon {
+  font-size: 1.4rem;
+  color: var(--accent-light);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.notice-body h3 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent-light);
+  margin-bottom: 10px;
+}
+
+.notice-body p {
+  font-size: 0.88rem;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.7;
+}
+
+/* =============================================
+   CTA STRIP
+   ============================================= */
+.cta-strip {
+  padding: 60px 0;
+  background: linear-gradient(135deg, #1A1A1A 0%, #2d2412 60%, #1A1A1A 100%);
+}
+
+.cta-strip-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.cta-strip-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  font-weight: 700;
+  color: var(--white-smoke);
+  margin-bottom: 6px;
+}
+
+.cta-strip-sub {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.5);
+}
+
+/* =============================================
+   RESPONSIVE
+   ============================================= */
+@media (max-width: 1024px) {
+  .prize-podium { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+@media (max-width: 768px) {
+  .prize-hero { margin: 6px 6px 0; border-radius: 14px; }
+  .prize-hero-bg, .prize-hero-overlay { border-radius: 14px; }
+
+  /* Stack podium vertically, gold on top */
+  .prize-podium {
+    grid-template-columns: 1fr;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* Reorder: gold first */
+  .prize-card.gold.champion { order: -1; }
+
+  .entry-fee-card {
+    grid-template-columns: 1fr;
+    padding: 32px 24px;
+    gap: 32px;
+  }
+
+  .cta-strip-inner {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .prize-card { padding: 28px 20px 24px; }
+  .prize-amount { font-size: 2.4rem; }
+  .ef-number { font-size: 3rem; }
+  .notice-card { flex-direction: column; gap: 12px; padding: 20px; }
+}

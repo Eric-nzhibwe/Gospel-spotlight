@@ -3,113 +3,118 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gospel Spotlight</title>
+  <title>Gospel Spotlight 2027 – Zambia</title>
   <link rel="stylesheet" href="css/main.css" />
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
-  <!-- Font Awesome 6 -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 </head>
 <body>
 
-  <!-- NAV -->
+  <!-- ═══ TOP NAVBAR ═══ -->
   <nav class="navbar" id="navbar">
     <div class="nav-container">
-      <a href="#" class="nav-brand">Gospel <span class="accent">Spotlight</span></a>
+
+      <!-- Logo -->
+      <a href="#" class="nav-brand">
+        <img src="assets/logo.PNG" alt="Gospel Spotlight" class="nav-logo" />
+      </a>
+
+      <!-- Right side: auth + socials -->
+      <div class="nav-right">
+          <a href="pages/login.html"  class="nav-auth-link"><i class="fa-solid fa-right-to-bracket"></i> Sign In</a>
+        <a href="pages/signup.html" class="nav-auth-pill">Create Account</a>
+        <div class="nav-socials">
+          <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+          <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        </div>
+      </div>
+
+      <!-- Hamburger -->
       <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
         <i class="fa-solid fa-bars" id="menuIcon"></i>
       </button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#vision">Vision</a></li>
-        <li><a href="#register">Register</a></li>
-        <li><a href="#contact">Stay Updated</a></li>
-        <li class="nav-auth-sep"></li>
-        <li><a href="pages/login.html" class="nav-auth-link"><i class="fa-solid fa-right-to-bracket"></i> Sign In</a></li>
-        <li><a href="pages/signup.html" class="nav-auth-btn">Create Account</a></li>
-      </ul>
+
+    </div>
+
+    <!-- Mobile drawer -->
+    <div class="nav-drawer hidden" id="navDrawer">
+      <a href="pages/login.html"><i class="fa-solid fa-right-to-bracket"></i> Sign In</a>
+      <a href="pages/signup.html" class="drawer-pill">Create Account</a>
     </div>
   </nav>
 
-  <!-- HERO -->
-  <header class="hero">
+  <!-- ═══ HERO ═══ -->
+  <header class="hero" id="home">
+    <div class="hero-bg"></div>
     <div class="hero-overlay"></div>
+
     <div class="hero-content">
-      <h1 class="hero-title">Gospel<span class="accent"> Spotlight</span></h1>
+      <p class="hero-eyebrow">
+        <span class="eyebrow-line"></span>
+        ZAMBIA &nbsp;·&nbsp; GOSPEL MUSIC &nbsp;·&nbsp; 2027
+        <span class="eyebrow-line"></span>
+      </p>
+      <h1 class="hero-title">Gospel<br><span class="accent">Spotlight</span></h1>
       <p class="hero-motto">"Your Voice. Your Calling. Your Moment."</p>
       <div class="hero-actions">
-        <a href="pages/signup.html" class="btn-primary">Register Now – K250</a><br>
-        <a href="#vision" class="btn-ghost">Learn More</a>
+        <a href="pages/signup.html" class="hero-btn-primary">Register Now</a>
+        <a href="pages/login.html"  class="hero-btn-outline">Sign In</a>
+        <a href="#vision"           class="hero-btn-outline">Learn More</a>
       </div>
     </div>
+
     <a href="#info-banner" class="hero-scroll" aria-label="Scroll down">
       <i class="fa-solid fa-chevron-down"></i>
     </a>
   </header>
 
-  <!-- QUICK INFO BANNER -->
+  <!-- ═══ FLOATING BOTTOM NAV ═══ -->
+  <div class="float-nav-wrap">
+    <nav class="float-nav" id="floatNav">
+      <a href="#home"                class="fnav-link active" data-target="home">Home</a>
+      <a href="#vision"              class="fnav-link" data-target="vision">Vision</a>
+      <a href="pages/prize.html"     class="fnav-link"><i class="fa-solid fa-trophy"></i> Prizes</a>
+      <a href="pages/eligibility.html" class="fnav-link"><i class="fa-solid fa-clipboard-check"></i> Who Can Enter</a>
+      <a href="#register"            class="fnav-link" data-target="register">Register</a>
+      <a href="#contact"             class="fnav-link" data-target="contact">Stay Updated</a>
+    </nav>
+  </div>
+
+  <!-- ═══ INFO BANNER ═══ -->
   <section class="info-banner" id="info-banner">
     <div class="info-grid">
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-earth-africa"></i></span>
-        <div>
-          <p class="info-label">Coverage</p>
-          <p class="info-value">National – Zambia</p>
-        </div>
+        <div><p class="info-label">Coverage</p><p class="info-value">National – Zambia</p></div>
       </div>
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-tv"></i></span>
-        <div>
-          <p class="info-label">Format</p>
-          <p class="info-value">Televised + Live-streamed</p>
-        </div>
+        <div><p class="info-label">Format</p><p class="info-value">Televised + Live-streamed</p></div>
       </div>
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-microphone"></i></span>
-        <div>
-          <p class="info-label">Target</p>
-          <p class="info-value">Upcoming &amp; Emerging Gospel Singers</p>
-        </div>
+        <div><p class="info-label">Target</p><p class="info-value">Upcoming &amp; Emerging Gospel Singers</p></div>
       </div>
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-credit-card"></i></span>
-        <div>
-          <p class="info-label">Registration Fee</p>
-          <p class="info-value">K250 per person</p>
-        </div>
+        <div><p class="info-label">Registration Fee</p><p class="info-value">K250 for individuals <br> 450 for Groups </p></div>
       </div>
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-building-columns"></i></span>
-        <div>
-          <p class="info-label">Organiser</p>
-          <p class="info-value">To be announced</p>
-        </div>
+        <div><p class="info-label">Organiser</p><p class="info-value">To be announced</p></div>
       </div>
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-location-dot"></i></span>
-        <div>
-          <p class="info-label">Venue</p>
-          <p class="info-value">To be announced</p>
-        </div>
+        <div><p class="info-label">Venue</p><p class="info-value">To be announced</p></div>
       </div>
-
       <div class="info-item">
         <span class="info-icon"><i class="fa-solid fa-trophy"></i></span>
-        <div>
-          <p class="info-label">Grand Finale</p>
-          <p class="info-value">To be announced</p>
-        </div>
+        <div><p class="info-label">Grand Finale</p><p class="info-value">To be announced</p></div>
       </div>
-
     </div>
   </section>
 
-  <!-- VISION -->
+  <!-- ═══ VISION ═══ -->
   <section class="section vision" id="vision">
     <div class="container">
       <div class="section-tag">Our Vision</div>
@@ -126,43 +131,130 @@
     </div>
   </section>
 
-  <!-- REGISTER -->
+  <!-- ═══ FEATURE CARDS ═══ -->
+  <section class="section feature-cards-section">
+    <div class="container">
+      <div class="feature-cards">
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.37 PM (2).jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Discover Talent</h3>
+            <p>Uncovering gospel voices from every province of Zambia — from the Copperbelt to the Western Province.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.39 PM (1).jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>National Exposure</h3>
+            <p>Perform before a national audience on television and live-stream platforms, reaching millions across Zambia.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.39 PM.jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Industry Connections</h3>
+            <p>Connect directly with producers, media houses, event organisers and sponsors who can shape your career.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.41 PM.jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Life-Changing Prizes</h3>
+            <p>Compete for a brand new Toyota Lexus IS250, K50,000 cash and a national recording contract.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.44 PM (2).jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Gospel Music & Positive Values</h3>
+            <p>Championing the message of hope, faith and purpose through the power of gospel music across Zambia.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.44 PM (3).jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Opportunities for Emerging Artists</h3>
+            <p>Workshops, studio sessions and audition events designed to open real doors for gospel musicians at every level.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.45 PM (1).jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Quality Entertainment</h3>
+            <p>Producing compelling television and online content that brings Zambia's gospel talent to a national audience.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/WhatsApp Image 2026-12-01 at 5.00.49 PM.jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Your Moment in the Spotlight</h3>
+            <p>One platform. One stage. One chance to show Zambia — and the world — what gospel talent looks like in 2027.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/nkole1.jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Voices Across Zambia</h3>
+            <p>From every corner of the nation, gospel talent is rising. Gospel Spotlight gives each voice its rightful stage.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/nkole2.jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Born to Perform</h3>
+            <p>Some talents are undeniable. Gospel Spotlight exists to find them, develop them and show them to the world.</p>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-img" style="background-image: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.65)), url('assets/nkole3.jpeg');"></div>
+          <div class="feature-card-body">
+            <h3>Faith. Music. Purpose.</h3>
+            <p>Gospel music carries a message bigger than competition. It transforms lives — both on stage and in the crowd.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ REGISTER ═══ -->
   <section class="section register" id="register">
     <div class="container register-inner">
       <div class="section-tag light">Join the Competition</div>
       <h2 class="section-title light">Ready to Step Into the Spotlight?</h2>
       <p class="register-sub">
         Registration is open to all upcoming and emerging Gospel singers across Zambia.
-        Secure your spot today for <strong>K250</strong>.
+        Secure your spot today for <strong>K250 per individual and K450 per group</strong>.
       </p>
       <div class="register-details">
-        <div class="reg-detail">
-          <span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span>
-          <span>Open to all Zambian Gospel singers</span>
-        </div>
-        <div class="reg-detail">
-          <span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span>
-          <span>Televised &amp; live-streamed nationally</span>
-        </div>
-        <div class="reg-detail">
-          <span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span>
-          <span>Connect with industry professionals</span>
-        </div>
-        <div class="reg-detail">
-          <span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span>
-          <span>Compete for life-changing prizes</span>
-        </div>
+        <div class="reg-detail"><span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span><span>Open to all Zambian Gospel singers</span></div>
+        <div class="reg-detail"><span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span><span>Televised &amp; live-streamed nationally</span></div>
+        <div class="reg-detail"><span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span><span>Connect with industry professionals</span></div>
+        <div class="reg-detail"><span class="reg-icon"><i class="fa-solid fa-circle-check"></i></span><span>Compete for life-changing prizes</span></div>
       </div>
-      <a href="pages/signup.html" class="btn-primary" style="margin-right:12px;">
-        <i class="fa-solid fa-user-plus"></i> Register Now – K250
-      </a>
-      <a href="pages/login.html" class="btn-secondary">
-        <i class="fa-solid fa-right-to-bracket"></i> Sign In
-      </a>
+      <div class="register-btns">
+        <a href="pages/signup.html" class="hero-btn-primary">
+          <i class="fa-solid fa-user-plus"></i> Register Now
+        </a>
+        <a href="pages/login.html" class="hero-btn-outline-dark">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In
+        </a>
+      </div>
     </div>
   </section>
 
-  <!-- CONTACT / STAY UPDATED -->
+  <!-- ═══ STAY UPDATED ═══ -->
   <section class="section contact" id="contact">
     <div class="container">
       <div class="section-tag">Stay Updated</div>
@@ -192,20 +284,19 @@
     </div>
   </section>
 
-  <!-- FOOTER -->
+  <!-- ═══ FOOTER ═══ -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
+      <div class="footer-left">
+        <p class="footer-copy">&copy; 2027 Gospel Spotlight · Zambia</p>
+      </div>
+      <div class="footer-center">
         <span class="footer-title">Gospel <span class="accent">Spotlight</span></span>
+        <p class="footer-motto">"Your Voice. Your Calling. Your Moment."</p>
       </div>
-      <p class="footer-motto">"Your Voice. Your Calling. Your Moment."</p>
-      <div class="footer-socials">
-        <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
-        <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
-        <a href="#" aria-label="X / Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+      <div class="footer-right">
+        <span class="footer-copy-right">VISION &nbsp;·&nbsp; REGISTER &nbsp;·&nbsp; CONNECT</span>
       </div>
-      <p class="footer-copy">&copy; 2026 Gospel Spotlight. All rights reserved.</p>
     </div>
   </footer>
 

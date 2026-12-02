@@ -427,3 +427,78 @@
   .auth-steps { gap: 0; }
   .step-line  { min-width: 20px; }
 }
+
+/* =============================================
+   ENTRY TYPE SELECTOR (signup form)
+   ============================================= */
+.entry-type-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.et-option { cursor: pointer; }
+.et-option input[type="radio"] { display: none; }
+
+.et-opt-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 12px;
+  border: 1.5px solid #D3D3D3;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.2s, background 0.2s;
+  text-align: center;
+}
+
+.et-opt-inner i {
+  font-size: 1.2rem;
+  color: #9E9E9E;
+  transition: color 0.2s;
+}
+
+.et-opt-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #333;
+  letter-spacing: 0.04em;
+}
+
+.et-opt-fee {
+  font-family: 'Cinzel', serif;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #9E9E9E;
+  transition: color 0.2s;
+}
+
+/* Selected state */
+.et-option input[type="radio"]:checked + .et-opt-inner {
+  border-color: #B8860B;
+  background: rgba(184,134,11,0.05);
+}
+.et-option input[type="radio"]:checked + .et-opt-inner i,
+.et-option input[type="radio"]:checked + .et-opt-inner .et-opt-fee {
+  color: #B8860B;
+}
+
+/* =============================================
+   AUTH BRAND LOGO
+   ============================================= */
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-logo {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
