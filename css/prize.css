@@ -78,187 +78,241 @@
   line-height: 1.7;
 }
 
-/* Podium layout — silver left, gold centre elevated, bronze right */
-.prize-podium {
-  display: grid;
-  grid-template-columns: 1fr 1.12fr 1fr;
-  gap: 16px;
-  align-items: end;
+/* =============================================
+   PRIZE CARDS – HORIZONTAL ROWS
+   ============================================= */
+
+/* Container for stacked rows */
+.prize-list {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1100px;
+  margin: 0 auto;
 }
 
-/* ── Base card ── */
-.prize-card {
+/* Each row: two-column split */
+.prize-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  background: #1c1c1c;
   border-radius: 18px;
-  padding: 36px 28px 32px;
+  padding: 40px;
+  position: relative;
+  transition: transform 0.3s ease;
+}
+.prize-row:hover { transform: translateY(-4px); }
+
+/* Gold row styling */
+.gold-row {
+  background: linear-gradient(135deg, #2a1f00, #1a1300);
+  border: 1px solid rgba(184,134,11,0.4);
+  box-shadow: 0 12px 48px rgba(184,134,11,0.12);
+}
+
+/* Silver row styling */
+.silver-row {
+  background: #1c1c1c;
+  border: 1px solid rgba(192,192,192,0.2);
+}
+
+/* Bronze row styling */
+.bronze-row {
+  background: #1c1c1c;
+  border: 1px solid rgba(205,127,50,0.2);
+}
+
+/* Reverse layout for 2nd place */
+.prize-row.reverse {
+  grid-template-columns: 1fr 1fr;
+}
+.prize-row.reverse .prize-row-visual {
+  order: 2;
+}
+.prize-row.reverse .prize-row-details {
+  order: 1;
+}
+
+/* ── Visual side (image or cash amount) ── */
+.prize-row-visual {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   position: relative;
-  transition: transform 0.25s;
-}
-.prize-card:hover { transform: translateY(-6px); }
-
-.prize-card.silver { background: #1c1c1c; border: 1px solid rgba(192,192,192,0.2); }
-.prize-card.bronze { background: #1c1c1c; border: 1px solid rgba(205,127,50,0.2); }
-
-/* Champion card */
-.prize-card.gold.champion {
-  background: linear-gradient(165deg, #2a1f00, #1a1300);
-  border: 1px solid rgba(184,134,11,0.4);
-  box-shadow: 0 20px 60px rgba(184,134,11,0.15);
-  margin-bottom: 0;
-  padding-top: 48px;
 }
 
-/* Crown above the champion card */
+.prize-row-rank {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 20px;
+}
+
+/* Crown for 1st place */
 .champion-crown {
   position: absolute;
-  top: -22px;
+  top: -50px;
   left: 50%;
   transform: translateX(-50%);
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   background: var(--accent);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   color: #fff;
-  box-shadow: 0 4px 16px rgba(184,134,11,0.4);
+  box-shadow: 0 4px 20px rgba(184,134,11,0.4);
 }
 
-/* Rank label */
-.prize-rank-label {
+/* Vehicle image (1st place) */
+.prize-vehicle-img-wrap {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(184,134,11,0.3);
+  position: relative;
+}
+.prize-vehicle-img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+.prize-vehicle-img:hover { transform: scale(1.05); }
+
+.vehicle-img-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+  padding: 12px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.vehicle-img-label {
   font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.35);
-  margin-bottom: 16px;
+  color: rgba(255,255,255,0.6);
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.vehicle-img-name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent-light);
+  line-height: 1;
 }
 
-/* Medal circle */
-.prize-medal-wrap { margin-bottom: 14px; }
+/* Cash display (2nd & 3rd place) */
+.prize-cash-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(255,255,255,0.03);
+  border-radius: 14px;
+  padding: 36px 28px;
+  width: 100%;
+  max-width: 320px;
+}
+.silver-cash { border: 2px solid rgba(192,192,192,0.25); }
+.bronze-cash { border: 2px solid rgba(205,127,50,0.25); }
+
+.pcd-currency {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.4);
+  line-height: 1;
+}
+.pcd-amount {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 1;
+  margin: 8px 0;
+}
+.silver-cash .pcd-amount { color: #C0C0C0; }
+.bronze-cash .pcd-amount { color: #CD7F32; }
+
+.pcd-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+}
+
+/* ── Details side (medal, title, description, perks, CTA) ── */
+.prize-row-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
 
 .prize-medal {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.8rem;
+  font-size: 1.6rem;
+  margin-bottom: 16px;
 }
 .gold-medal   { background: rgba(255,215,0,0.12);   color: #FFD700; }
 .silver-medal { background: rgba(192,192,192,0.12); color: #C0C0C0; }
 .bronze-medal { background: rgba(205,127,50,0.12);  color: #CD7F32; }
 
-/* Position name */
-.prize-place {
+.prize-row-title {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.6rem;
   font-weight: 700;
   color: var(--white-smoke);
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
-.prize-divider {
-  width: 40px;
-  height: 2px;
-  border-radius: 2px;
+.prize-row-desc {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.65;
   margin-bottom: 20px;
-}
-.gold   .prize-divider { background: var(--accent); }
-.silver .prize-divider { background: #C0C0C0; }
-.bronze .prize-divider { background: #CD7F32; }
-
-/* Cash amount */
-.prize-main-reward {
-  display: flex;
-  align-items: flex-start;
-  gap: 2px;
-  margin-bottom: 4px;
-}
-.prize-currency {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: rgba(255,255,255,0.5);
-  margin-top: 8px;
-}
-.prize-amount {
-  font-family: var(--font-display);
-  font-size: 3rem;
-  font-weight: 900;
-  color: var(--white-smoke);
-  line-height: 1;
-}
-.prize-reward-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.4);
-  margin-bottom: 20px;
-}
-
-/* Vehicle block (1st place only) */
-.prize-vehicle {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: rgba(184,134,11,0.1);
-  border: 1px solid rgba(184,134,11,0.25);
-  border-radius: 10px;
-  padding: 14px 18px;
-  margin-bottom: 20px;
-  text-align: left;
-  width: 100%;
-}
-.prize-vehicle > i {
-  font-size: 1.8rem;
-  color: var(--accent-light);
-  flex-shrink: 0;
-}
-.prize-vehicle-label {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.4);
-  margin-bottom: 2px;
-}
-.prize-vehicle-name {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--accent-light);
 }
 
 /* Perks list */
 .prize-perks {
   list-style: none;
-  text-align: left;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 28px;
 }
 .prize-perks li {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: rgba(255,255,255,0.6);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   line-height: 1.4;
 }
 .prize-perks li i { font-size: 0.7rem; flex-shrink: 0; }
-.gold   .prize-perks li i { color: var(--accent-light); }
-.silver .prize-perks li i { color: #C0C0C0; }
-.bronze .prize-perks li i { color: #CD7F32; }
+.gold-row   .prize-perks li i { color: var(--accent-light); }
+.silver-row .prize-perks li i { color: #C0C0C0; }
+.bronze-row .prize-perks li i { color: #CD7F32; }
 
 /* CTA buttons */
 .prize-cta {
@@ -442,22 +496,28 @@
    RESPONSIVE
    ============================================= */
 @media (max-width: 1024px) {
-  .prize-podium { grid-template-columns: 1fr 1fr 1fr; }
+  .prize-row { gap: 28px; padding: 32px; }
 }
 
 @media (max-width: 768px) {
   .prize-hero { margin: 6px 6px 0; border-radius: 14px; }
   .prize-hero-bg, .prize-hero-overlay { border-radius: 14px; }
 
-  /* Stack podium vertically, gold on top */
-  .prize-podium {
+  .prize-row,
+  .prize-row.reverse {
     grid-template-columns: 1fr;
-    max-width: 400px;
-    margin: 0 auto;
+    padding: 28px 20px;
+    gap: 24px;
   }
 
-  /* Reorder: gold first */
-  .prize-card.gold.champion { order: -1; }
+  /* On mobile always show visual on top */
+  .prize-row-visual { order: 1 !important; }
+  .prize-row-details { order: 2 !important; }
+
+  .prize-vehicle-img { height: 200px; }
+  .prize-cash-display { max-width: 100%; padding: 28px 20px; }
+  .pcd-amount { font-size: 3rem; }
+  .champion-crown { top: -38px; }
 
   .entry-fee-card {
     grid-template-columns: 1fr;
@@ -472,8 +532,8 @@
 }
 
 @media (max-width: 480px) {
-  .prize-card { padding: 28px 20px 24px; }
-  .prize-amount { font-size: 2.4rem; }
+  .prize-row { padding: 22px 16px; }
+  .pcd-amount { font-size: 2.6rem; }
   .ef-number { font-size: 3rem; }
   .notice-card { flex-direction: column; gap: 12px; padding: 20px; }
 }
