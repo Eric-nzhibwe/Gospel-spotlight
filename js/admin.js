@@ -18,7 +18,7 @@ import {
 // ── Admin UIDs — add your Firebase Auth UID here ──────────────
 // To find your UID: Firebase Console → Authentication → Users → copy the UID
 const ADMIN_UIDS = [
-  "REPLACE_WITH_YOUR_ADMIN_UID",
+  "mddRurJgg9fUpPL05YRRGK6L",
 ];
 
 // ── State ─────────────────────────────────────────────────────
