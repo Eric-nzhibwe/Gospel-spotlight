@@ -193,6 +193,7 @@
         <div id="paymentSection">
 
           <div class="fee-summary">
+            <div class="fee-row"><span>Entry Type</span><span id="feeSummaryType">Individual Entry</span></div>
             <div class="fee-row"><span>Competition Entry Fee</span><span id="feeSummaryAmount">K250.00</span></div>
             <div class="fee-row fee-total"><span>Total Due</span><span id="feeSummaryTotal">K250.00</span></div>
           </div>
@@ -200,6 +201,8 @@
           <!-- Step 1: Choose method & send money -->
           <div class="payment-step">
             <div class="step-heading"><span class="step-num-circle">1</span> Send Your Payment</div>
+            <p class="step-desc">Choose how you want to pay, then send the exact amount shown above to the details below.</p>
+
             <div class="pm-tabs">
               <button class="pm-tab active" data-method="mobile-money" onclick="selectMethod(this,'mobile-money')">
                 <i class="fa-solid fa-mobile-screen-button"></i> Mobile Money
@@ -225,37 +228,45 @@
                   <span class="provider-label"><i class="fa-solid fa-sim-card"></i> Zamtel Kwacha</span>
                 </label>
               </div>
-              <div class="payment-instructions">
-                <p class="pm-instruction-title"><i class="fa-solid fa-circle-info"></i> Send payment to:</p>
-                <div class="payment-detail-box">
-                  <div class="pd-row"><span>Name</span><strong>Gospel Spotlight 2027</strong></div>
-                  <div class="pd-row"><span>Number</span><strong>097X XXX XXX</strong></div>
-                  <div class="pd-row"><span>Amount</span><strong>K250 (Individual) / K450 (Group)</strong></div>
+              <div class="payment-detail-box">
+                <div class="pd-row">
+                  <span>Send To</span>
+                  <strong>Gospel Spotlight 2027</strong>
                 </div>
-                <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> After sending, you will receive an SMS with a transaction reference number. Copy it and enter it below.</p>
+                <div class="pd-row">
+                  <span>Number</span>
+                  <strong>097X XXX XXX</strong>
+                </div>
+                <div class="pd-row">
+                  <span>Amount</span>
+                  <strong id="mmPayAmount">K250</strong>
+                </div>
+                <div class="pd-row">
+                  <span>Your Reference</span>
+                  <strong id="mmPayRef">—</strong>
+                </div>
               </div>
+              <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> Send the exact amount shown. You will receive an SMS with a transaction reference — save it, you'll need it in Step 2.</p>
             </div>
 
             <!-- Bank Transfer panel -->
             <div class="pm-panel" id="pm-bank-transfer">
-              <div class="payment-instructions">
-                <p class="pm-instruction-title"><i class="fa-solid fa-circle-info"></i> Transfer to:</p>
-                <div class="payment-detail-box">
-                  <div class="pd-row"><span>Bank</span><strong>Zanaco</strong></div>
-                  <div class="pd-row"><span>Account Name</span><strong>Gospel Spotlight 2027</strong></div>
-                  <div class="pd-row"><span>Account No.</span><strong>TBA</strong></div>
-                  <div class="pd-row"><span>Branch</span><strong>Lusaka Main</strong></div>
-                  <div class="pd-row"><span>Reference</span><strong id="bankRef">GSC2027-...</strong></div>
-                </div>
-                <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> Use your unique reference above when transferring so we can match your payment.</p>
+              <div class="payment-detail-box">
+                <div class="pd-row"><span>Bank</span><strong>Zanaco</strong></div>
+                <div class="pd-row"><span>Account Name</span><strong>Gospel Spotlight 2027</strong></div>
+                <div class="pd-row"><span>Account No.</span><strong>TBA</strong></div>
+                <div class="pd-row"><span>Branch</span><strong>Lusaka Main</strong></div>
+                <div class="pd-row"><span>Amount</span><strong id="bankPayAmount">K250</strong></div>
+                <div class="pd-row"><span>Your Reference</span><strong id="bankRef">GSC2027-...</strong></div>
               </div>
+              <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> Use the reference code shown above when making the transfer so we can match your payment to your account.</p>
             </div>
           </div>
 
           <!-- Step 2: Submit reference -->
           <div class="payment-step">
-            <div class="step-heading"><span class="step-num-circle">2</span> Enter Your Transaction Reference</div>
-            <p class="step-desc">Once you have sent the money, enter the transaction reference from your SMS confirmation.</p>
+            <div class="step-heading"><span class="step-num-circle">2</span> Submit Your Transaction Reference</div>
+            <p class="step-desc" id="refHint">Once you have sent the money, enter the transaction reference from your SMS confirmation below.</p>
             <div class="form-group">
               <label for="paymentRef">Transaction Reference Number</label>
               <div class="input-wrap">
@@ -268,11 +279,11 @@
             <div class="form-error" id="paymentError"></div>
 
             <button class="btn-auth pay-btn" id="payBtn" onclick="submitPaymentReference()">
-              <span id="payBtnText"><i class="fa-solid fa-paper-plane"></i> Submit Reference for Verification</span>
+              <span id="payBtnText"><i class="fa-solid fa-paper-plane"></i> Submit for Verification</span>
               <span id="payBtnLoader" class="hidden"><i class="fa-solid fa-circle-notch fa-spin"></i> Submitting…</span>
             </button>
 
-            <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> Your reference is stored securely and verified by our team within a few hours.</p>
+            <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> Your reference is stored securely. Our team will verify it and confirm your registration within a few hours.</p>
           </div>
 
         </div>

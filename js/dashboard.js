@@ -77,7 +77,41 @@ function initFeeStatus() {
   } else if (status === "pending") {
     document.getElementById("paymentSection").classList.add("hidden");
     document.getElementById("pendingConfirmation").classList.remove("hidden");
+  } else {
+    initPaymentSection();
   }
+}
+
+// ── Payment section — dynamic amounts & labels ────────────────
+function initPaymentSection() {
+  const fee     = userProfile.regFee || 250;
+  const isGroup = userProfile.entryType === "group";
+  const name    = isGroup
+    ? (userProfile.groupName || "Group Entry")
+    : `${userProfile.firstName} ${userProfile.lastName}`;
+
+  // Fee summary
+  const summaryType   = document.getElementById("feeSummaryType");
+  const summaryAmount = document.getElementById("feeSummaryAmount");
+  const summaryTotal  = document.getElementById("feeSummaryTotal");
+  if (summaryType)   summaryType.textContent   = isGroup ? `Group Entry (${userProfile.groupName || "Group"})` : "Individual Entry";
+  if (summaryAmount) summaryAmount.textContent = `K${fee}.00`;
+  if (summaryTotal)  summaryTotal.textContent  = `K${fee}.00`;
+
+  // Mobile money amount & reference name
+  const mmAmount = document.getElementById("mmPayAmount");
+  const mmRef    = document.getElementById("mmPayRef");
+  if (mmAmount) mmAmount.textContent = `K${fee}`;
+  if (mmRef)    mmRef.textContent    = name;
+
+  // Bank transfer amount
+  const bankAmount = document.getElementById("bankPayAmount");
+  if (bankAmount) bankAmount.textContent = `K${fee}`;
+
+  // Reference hint
+  const refHint = document.getElementById("refHint");
+  if (refHint) refHint.textContent =
+    `After sending K${fee}, enter the transaction reference from your SMS confirmation below.`;
 }
 
 // ── Receipt display ───────────────────────────────────────────

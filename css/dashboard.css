@@ -653,6 +653,70 @@
   margin-bottom: 4px;
 }
 
+/* Payment steps */
+.payment-step {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  max-width: 520px;
+  margin-bottom: 20px;
+}
+
+.step-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--darker);
+  margin-bottom: 14px;
+}
+
+.step-num-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.step-desc {
+  font-size: 0.85rem;
+  color: #666;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.payment-detail-box {
+  background: #fafafa;
+  border: 1px solid var(--light-gray);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 14px 0;
+}
+
+.pd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 0.88rem;
+  border-bottom: 1px solid #f0f0f0;
+  gap: 12px;
+}
+
+.pd-row:last-child { border-bottom: none; }
+.pd-row span { color: var(--mid-gray); flex-shrink: 0; }
+.pd-row strong { color: var(--darker); text-align: right; }
+
 /* Pay button */
 .pay-btn {
   max-width: 520px;
