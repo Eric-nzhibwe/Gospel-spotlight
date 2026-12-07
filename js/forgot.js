@@ -1,27 +1,34 @@
-// Gospel Spotlight 2027 – Forgot Password Page Logic
+// Gospel Spotlight 2027 – Forgot Password (Firebase)
+import {
+  resetPassword,
+  setLoading, showFieldError, clearFieldErrors, showFormError,
+} from "./auth.js";
 
-const form = document.getElementById('forgotForm');
+const form = document.getElementById("forgotForm");
 
-form.addEventListener('submit', function (e) {
+form.addEventListener("submit", async function (e) {
   e.preventDefault();
-  clearFieldErrors('emailErr');
-  showFormError('formError', '');
+  clearFieldErrors("emailErr");
+  showFormError("formError", "");
 
-  const email = document.getElementById('email').value.trim();
+  const email = document.getElementById("email").value.trim();
 
   if (!email) {
-    showFieldError('emailErr', 'Email is required.'); return;
+    showFieldError("emailErr", "Email is required."); return;
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    showFieldError('emailErr', 'Enter a valid email address.'); return;
+    showFieldError("emailErr", "Enter a valid email address."); return;
   }
 
   setLoading(true);
 
-  setTimeout(() => {
+  try {
+    await resetPassword(email);
+  } catch (_) {
+    // Intentionally silent — always show success for security
+  } finally {
     setLoading(false);
-    // Always show success regardless of whether email exists (security best practice)
-    document.getElementById('forgotCard').classList.add('hidden');
-    document.getElementById('successCard').classList.remove('hidden');
-  }, 900);
+    document.getElementById("forgotCard").classList.add("hidden");
+    document.getElementById("successCard").classList.remove("hidden");
+  }
 });

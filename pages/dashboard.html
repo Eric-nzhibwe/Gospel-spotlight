@@ -137,6 +137,16 @@
           </div>
         </div>
 
+        <div class="overview-success hidden" id="overviewPending">
+          <div class="success-banner" style="background: rgba(184,134,11,0.08); border-color: rgba(184,134,11,0.3);">
+            <i class="fa-solid fa-clock" style="color: var(--accent-light)"></i>
+            <div>
+              <h3 style="color: var(--accent-light)">Payment Under Review</h3>
+              <p>Your transaction reference has been submitted. We'll confirm your payment within a few hours — your dashboard will update automatically.</p>
+            </div>
+          </div>
+        </div>
+
         <div class="info-tiles">
           <div class="info-tile">
             <i class="fa-solid fa-calendar-days"></i>
@@ -164,21 +174,32 @@
           <p class="panel-sub">Complete your registration by paying the K250 competition entry fee.</p>
         </div>
 
+        <!-- Paid state -->
         <div class="paid-confirmation hidden" id="paidConfirmation">
           <div class="paid-icon"><i class="fa-solid fa-circle-check"></i></div>
-          <h3>Entry Fee Paid</h3>
-          <p>Your K250 entry fee has been received. You are officially registered for Gospel Spotlight 2027.</p>
+          <h3>Entry Fee Confirmed!</h3>
+          <p>Your registration fee has been verified. You are officially entered into Gospel Spotlight 2027.</p>
           <div class="receipt-box" id="receiptBox"></div>
         </div>
 
+        <!-- Pending state — submitted, awaiting admin confirmation -->
+        <div class="paid-confirmation hidden" id="pendingConfirmation">
+          <div class="paid-icon" style="color: var(--accent-light)"><i class="fa-solid fa-clock"></i></div>
+          <h3>Payment Under Review</h3>
+          <p>Your transaction reference has been received. We are verifying your payment — this usually takes a few hours. Your dashboard will update automatically once confirmed.</p>
+        </div>
+
+        <!-- Payment form -->
         <div id="paymentSection">
+
           <div class="fee-summary">
-            <div class="fee-row"><span>Competition Entry Fee</span><span>K250.00</span></div>
-            <div class="fee-row fee-total"><span>Total Due</span><span>K250.00</span></div>
+            <div class="fee-row"><span>Competition Entry Fee</span><span id="feeSummaryAmount">K250.00</span></div>
+            <div class="fee-row fee-total"><span>Total Due</span><span id="feeSummaryTotal">K250.00</span></div>
           </div>
 
-          <div class="payment-methods">
-            <p class="pm-title">Select Payment Method</p>
+          <!-- Step 1: Choose method & send money -->
+          <div class="payment-step">
+            <div class="step-heading"><span class="step-num-circle">1</span> Send Your Payment</div>
             <div class="pm-tabs">
               <button class="pm-tab active" data-method="mobile-money" onclick="selectMethod(this,'mobile-money')">
                 <i class="fa-solid fa-mobile-screen-button"></i> Mobile Money
@@ -186,11 +207,9 @@
               <button class="pm-tab" data-method="bank-transfer" onclick="selectMethod(this,'bank-transfer')">
                 <i class="fa-solid fa-building-columns"></i> Bank Transfer
               </button>
-              <button class="pm-tab" data-method="card" onclick="selectMethod(this,'card')">
-                <i class="fa-solid fa-credit-card"></i> Card
-              </button>
             </div>
 
+            <!-- Mobile Money panel -->
             <div class="pm-panel active" id="pm-mobile-money">
               <div class="mm-providers">
                 <label class="provider-opt">
@@ -206,83 +225,56 @@
                   <span class="provider-label"><i class="fa-solid fa-sim-card"></i> Zamtel Kwacha</span>
                 </label>
               </div>
-              <div class="form-group">
-                <label for="mmNumber">Mobile Number</label>
-                <div class="input-wrap">
-                  <i class="fa-solid fa-phone input-icon"></i>
-                  <input type="tel" id="mmNumber" placeholder="+260 9X XXX XXXX" />
+              <div class="payment-instructions">
+                <p class="pm-instruction-title"><i class="fa-solid fa-circle-info"></i> Send payment to:</p>
+                <div class="payment-detail-box">
+                  <div class="pd-row"><span>Name</span><strong>Gospel Spotlight 2027</strong></div>
+                  <div class="pd-row"><span>Number</span><strong>097X XXX XXX</strong></div>
+                  <div class="pd-row"><span>Amount</span><strong>K250 (Individual) / K450 (Group)</strong></div>
                 </div>
-                <span class="field-error" id="mmNumberErr"></span>
+                <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> After sending, you will receive an SMS with a transaction reference number. Copy it and enter it below.</p>
               </div>
-              <p class="pm-note"><i class="fa-solid fa-circle-info"></i> You will receive a prompt on your phone to confirm the K250 payment.</p>
             </div>
 
+            <!-- Bank Transfer panel -->
             <div class="pm-panel" id="pm-bank-transfer">
-              <div class="bank-details">
-                <div class="bank-row"><span>Bank</span><strong>Zanaco / Stanbic / FNB Zambia</strong></div>
-                <div class="bank-row"><span>Account Name</span><strong>Gospel Spotlight 2027</strong></div>
-                <div class="bank-row"><span>Account Number</span><strong>TBA</strong></div>
-                <div class="bank-row"><span>Branch</span><strong>Lusaka Main</strong></div>
-                <div class="bank-row"><span>Reference</span><strong id="bankRef"></strong></div>
-              </div>
-              <div class="form-group" style="margin-top:20px;">
-                <label for="bankRef2">Your Transfer Reference</label>
-                <div class="input-wrap">
-                  <i class="fa-solid fa-hashtag input-icon"></i>
-                  <input type="text" id="bankRef2" placeholder="Enter the reference you used" />
+              <div class="payment-instructions">
+                <p class="pm-instruction-title"><i class="fa-solid fa-circle-info"></i> Transfer to:</p>
+                <div class="payment-detail-box">
+                  <div class="pd-row"><span>Bank</span><strong>Zanaco</strong></div>
+                  <div class="pd-row"><span>Account Name</span><strong>Gospel Spotlight 2027</strong></div>
+                  <div class="pd-row"><span>Account No.</span><strong>TBA</strong></div>
+                  <div class="pd-row"><span>Branch</span><strong>Lusaka Main</strong></div>
+                  <div class="pd-row"><span>Reference</span><strong id="bankRef">GSC2027-...</strong></div>
                 </div>
-                <span class="field-error" id="bankRefErr"></span>
+                <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> Use your unique reference above when transferring so we can match your payment.</p>
               </div>
-              <p class="pm-note"><i class="fa-solid fa-circle-info"></i> Use your name as the reference so we can match your payment.</p>
-            </div>
-
-            <div class="pm-panel" id="pm-card">
-              <div class="form-group">
-                <label for="cardName">Name on Card</label>
-                <div class="input-wrap">
-                  <i class="fa-solid fa-user input-icon"></i>
-                  <input type="text" id="cardName" placeholder="As it appears on the card" />
-                </div>
-                <span class="field-error" id="cardNameErr"></span>
-              </div>
-              <div class="form-group">
-                <label for="cardNumber">Card Number</label>
-                <div class="input-wrap">
-                  <i class="fa-solid fa-credit-card input-icon"></i>
-                  <input type="text" id="cardNumber" placeholder="XXXX XXXX XXXX XXXX" maxlength="19" />
-                </div>
-                <span class="field-error" id="cardNumberErr"></span>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="cardExpiry">Expiry</label>
-                  <div class="input-wrap">
-                    <i class="fa-solid fa-calendar input-icon"></i>
-                    <input type="text" id="cardExpiry" placeholder="MM / YY" maxlength="7" />
-                  </div>
-                  <span class="field-error" id="cardExpiryErr"></span>
-                </div>
-                <div class="form-group">
-                  <label for="cardCvv">CVV</label>
-                  <div class="input-wrap">
-                    <i class="fa-solid fa-shield-halved input-icon"></i>
-                    <input type="text" id="cardCvv" placeholder="XXX" maxlength="4" />
-                  </div>
-                  <span class="field-error" id="cardCvvErr"></span>
-                </div>
-              </div>
-              <p class="pm-note"><i class="fa-solid fa-lock"></i> Your card details are encrypted and never stored.</p>
             </div>
           </div>
 
-          <div class="form-error" id="paymentError"></div>
+          <!-- Step 2: Submit reference -->
+          <div class="payment-step">
+            <div class="step-heading"><span class="step-num-circle">2</span> Enter Your Transaction Reference</div>
+            <p class="step-desc">Once you have sent the money, enter the transaction reference from your SMS confirmation.</p>
+            <div class="form-group">
+              <label for="paymentRef">Transaction Reference Number</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-hashtag input-icon"></i>
+                <input type="text" id="paymentRef" placeholder="e.g. TXN2027AB123456" />
+              </div>
+              <span class="field-error" id="paymentRefErr"></span>
+            </div>
 
-          <button class="btn-auth pay-btn" id="payBtn" onclick="processPayment()">
-            <span id="payBtnText"><i class="fa-solid fa-lock"></i> Pay K250 Securely</span>
-            <span id="payBtnLoader" class="hidden"><i class="fa-solid fa-circle-notch fa-spin"></i> Processing…</span>
-          </button>
+            <div class="form-error" id="paymentError"></div>
 
-          <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> Payments are processed securely. Your data is protected.</p>
+            <button class="btn-auth pay-btn" id="payBtn" onclick="submitPaymentReference()">
+              <span id="payBtnText"><i class="fa-solid fa-paper-plane"></i> Submit Reference for Verification</span>
+              <span id="payBtnLoader" class="hidden"><i class="fa-solid fa-circle-notch fa-spin"></i> Submitting…</span>
+            </button>
+
+            <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> Your reference is stored securely and verified by our team within a few hours.</p>
+          </div>
+
         </div>
       </section>
 
@@ -556,8 +548,8 @@
     </main>
   </div>
 
-  <script src="../js/auth.js"></script>
-  <script src="../js/dashboard.js"></script>
-  <script src="../js/features.js"></script>
+  <script type="module" src="../js/auth.js"></script>
+  <script type="module" src="../js/dashboard.js"></script>
+  <script type="module" src="../js/features.js"></script>
 </body>
 </html>
