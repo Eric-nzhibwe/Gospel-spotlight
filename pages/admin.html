@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin – Gospel Spotlight 2027</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body class="admin-body">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="admin-sidebar-header">
+      <div class="admin-brand">
+        <img src="../assets/logo.PNG" alt="Gospel Spotlight" class="admin-logo" />
+        <div>
+          <span class="admin-brand-name">Gospel <span class="accent">Spotlight</span></span>
+          <span class="admin-role-badge"><i class="fa-solid fa-shield-halved"></i> Admin</span>
+        </div>
+      </div>
+      <button class="admin-sidebar-close" id="adminSidebarClose">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <nav class="admin-nav">
+      <div class="admin-nav-label">Overview</div>
+      <a class="admin-nav-item active" data-panel="overview" href="#">
+        <i class="fa-solid fa-gauge"></i> Dashboard
+      </a>
+
+      <div class="admin-nav-label">Payments</div>
+      <a class="admin-nav-item" data-panel="pending" href="#">
+        <i class="fa-solid fa-clock"></i> Pending Payments
+        <span class="admin-badge" id="pendingBadge">0</span>
+      </a>
+      <a class="admin-nav-item" data-panel="confirmed" href="#">
+        <i class="fa-solid fa-circle-check"></i> Confirmed Payments
+      </a>
+
+      <div class="admin-nav-label">Contestants</div>
+      <a class="admin-nav-item" data-panel="contestants" href="#">
+        <i class="fa-solid fa-users"></i> All Contestants
+      </a>
+    </nav>
+
+    <div class="admin-sidebar-footer">
+      <button class="admin-signout-btn" id="adminSignOutBtn">
+        <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+      </button>
+    </div>
+  </aside>
+  <div class="admin-backdrop" id="adminBackdrop"></div>
+
+  <!-- ═══ MAIN ═══ -->
+  <div class="admin-main">
+
+    <header class="admin-topbar">
+      <button class="admin-menu-toggle" id="adminMenuToggle">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div class="admin-topbar-center">
+        <span class="admin-topbar-title" id="topbarPanelTitle">Dashboard</span>
+      </div>
+      <div class="admin-topbar-right">
+        <span class="admin-live-dot" title="Real-time connected"></span>
+        <span class="admin-topbar-user" id="adminUserEmail">—</span>
+      </div>
+    </header>
+
+    <main class="admin-content">
+
+      <!-- ═══ OVERVIEW PANEL ═══ -->
+      <section class="admin-panel active" id="panel-overview">
+        <div class="admin-stat-grid">
+          <div class="admin-stat-card">
+            <div class="asc-icon blue"><i class="fa-solid fa-users"></i></div>
+            <div class="asc-body">
+              <p class="asc-label">Total Registrations</p>
+              <p class="asc-value" id="statTotal">—</p>
+            </div>
+          </div>
+          <div class="admin-stat-card">
+            <div class="asc-icon green"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="asc-body">
+              <p class="asc-label">Confirmed Payments</p>
+              <p class="asc-value" id="statConfirmed">—</p>
+            </div>
+          </div>
+          <div class="admin-stat-card">
+            <div class="asc-icon orange"><i class="fa-solid fa-clock"></i></div>
+            <div class="asc-body">
+              <p class="asc-label">Pending Review</p>
+              <p class="asc-value" id="statPending">—</p>
+            </div>
+          </div>
+          <div class="admin-stat-card">
+            <div class="asc-icon gold"><i class="fa-solid fa-coins"></i></div>
+            <div class="asc-body">
+              <p class="asc-label">Revenue Confirmed</p>
+              <p class="asc-value" id="statRevenue">—</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent pending payments -->
+        <div class="admin-section-header">
+          <h3><i class="fa-solid fa-clock"></i> Pending Payments</h3>
+          <span class="admin-realtime-tag"><i class="fa-solid fa-circle" style="color:#27ae60;font-size:0.5rem"></i> Live</span>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="overviewPendingTable">
+            <thead>
+              <tr>
+                <th>Contestant</th>
+                <th>Province</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Reference</th>
+                <th>Submitted</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="overviewPendingBody">
+              <tr><td colspan="7" class="admin-empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══ PENDING PAYMENTS PANEL ═══ -->
+      <section class="admin-panel" id="panel-pending">
+        <div class="admin-section-header">
+          <h3><i class="fa-solid fa-clock"></i> Pending Payments</h3>
+          <span class="admin-realtime-tag"><i class="fa-solid fa-circle" style="color:#27ae60;font-size:0.5rem"></i> Live</span>
+        </div>
+        <p class="admin-panel-desc">These contestants have submitted a transaction reference and are awaiting your verification. Check the reference on your mobile money app, then confirm or reject.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Contestant</th>
+                <th>Entry Type</th>
+                <th>Province</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Reference</th>
+                <th>Submitted</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="pendingPaymentsBody">
+              <tr><td colspan="8" class="admin-empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══ CONFIRMED PAYMENTS PANEL ═══ -->
+      <section class="admin-panel" id="panel-confirmed">
+        <div class="admin-section-header">
+          <h3><i class="fa-solid fa-circle-check"></i> Confirmed Payments</h3>
+          <span class="admin-realtime-tag"><i class="fa-solid fa-circle" style="color:#27ae60;font-size:0.5rem"></i> Live</span>
+        </div>
+        <p class="admin-panel-desc">All fully verified registrations. These contestants have confirmed entry into Gospel Spotlight 2027.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Contestant</th>
+                <th>Entry Type</th>
+                <th>Province</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Reference</th>
+                <th>Confirmed</th>
+              </tr>
+            </thead>
+            <tbody id="confirmedPaymentsBody">
+              <tr><td colspan="7" class="admin-empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══ ALL CONTESTANTS PANEL ═══ -->
+      <section class="admin-panel" id="panel-contestants">
+        <div class="admin-section-header">
+          <h3><i class="fa-solid fa-users"></i> All Contestants</h3>
+          <span class="admin-realtime-tag"><i class="fa-solid fa-circle" style="color:#27ae60;font-size:0.5rem"></i> Live</span>
+        </div>
+        <div class="admin-filter-bar">
+          <div class="admin-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="contestantSearch" placeholder="Search by name, email or province…" oninput="filterContestants()" />
+          </div>
+          <select id="contestantProvince" onchange="filterContestants()">
+            <option value="">All Provinces</option>
+            <option>Central</option><option>Copperbelt</option><option>Eastern</option>
+            <option>Luapula</option><option>Lusaka</option><option>Muchinga</option>
+            <option>Northern</option><option>North-Western</option><option>Southern</option><option>Western</option>
+          </select>
+          <select id="contestantStatus" onchange="filterContestants()">
+            <option value="">All Statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="pending">Pending</option>
+            <option value="none">Unpaid</option>
+          </select>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Stage Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Province</th>
+                <th>Entry</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Registered</th>
+              </tr>
+            </thead>
+            <tbody id="contestantsBody">
+              <tr><td colspan="9" class="admin-empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ═══ CONFIRM MODAL ═══ -->
+  <div class="admin-modal-overlay hidden" id="confirmModal">
+    <div class="admin-modal">
+      <div class="admin-modal-icon confirm-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <h3>Confirm Payment</h3>
+      <p id="confirmModalText">Are you sure you want to confirm this payment?</p>
+      <div class="admin-modal-detail" id="confirmModalDetail"></div>
+      <div class="admin-modal-actions">
+        <button class="admin-btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="admin-btn-confirm" id="confirmModalBtn">
+          <i class="fa-solid fa-check"></i> Confirm Payment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ REJECT MODAL ═══ -->
+  <div class="admin-modal-overlay hidden" id="rejectModal">
+    <div class="admin-modal">
+      <div class="admin-modal-icon reject-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+      <h3>Reject Payment</h3>
+      <p id="rejectModalText">This will mark the reference as invalid and reset the contestant's payment status.</p>
+      <div class="admin-modal-detail" id="rejectModalDetail"></div>
+      <div class="admin-modal-actions">
+        <button class="admin-btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="admin-btn-reject" id="rejectModalBtn">
+          <i class="fa-solid fa-xmark"></i> Reject
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TOAST ═══ -->
+  <div class="admin-toast hidden" id="adminToast"></div>
+
+  <script type="module" src="../js/admin.js"></script>
+</body>
+</html>

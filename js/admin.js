@@ -1,0 +1,385 @@
+// Gospel Spotlight 2027 – Admin Dashboard (Firebase real-time)
+import { auth, db } from "./firebase.js";
+import {
+  onAuthStateChanged,
+  signOut,
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  updateDoc,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+// ── Admin UIDs — add your Firebase Auth UID here ──────────────
+// To find your UID: Firebase Console → Authentication → Users → copy the UID
+const ADMIN_UIDS = [
+  "REPLACE_WITH_YOUR_ADMIN_UID",
+];
+
+// ── State ─────────────────────────────────────────────────────
+let allContestants = [];   // live mirror of Firestore users
+let allPayments    = [];   // live mirror of Firestore payments
+let unsubUsers     = null;
+let unsubPayments  = null;
+
+// ── Boot ──────────────────────────────────────────────────────
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+  if (!ADMIN_UIDS.includes(user.uid)) {
+    // Not an admin — send them to the contestant dashboard
+    window.location.href = "dashboard.html";
+    return;
+  }
+  document.getElementById("adminUserEmail").textContent = user.email;
+  startListeners();
+});
+
+// ── Real-time Firestore listeners ─────────────────────────────
+function startListeners() {
+
+  // 1. All users — live
+  unsubUsers = onSnapshot(
+    query(collection(db, "users"), orderBy("createdAt", "desc")),
+    (snap) => {
+      allContestants = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+      refreshStats();
+      renderContestants();
+    }
+  );
+
+  // 2. All payments — live
+  unsubPayments = onSnapshot(
+    query(collection(db, "payments"), orderBy("submittedAt", "desc")),
+    (snap) => {
+      allPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      refreshStats();
+      renderPendingTable("overviewPendingBody",   allPayments.filter(p => p.status === "pending"), true);
+      renderPendingTable("pendingPaymentsBody",   allPayments.filter(p => p.status === "pending"), false);
+      renderConfirmedTable();
+      updatePendingBadge();
+    }
+  );
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+function refreshStats() {
+  const total     = allContestants.length;
+  const confirmed = allContestants.filter(u => u.feePaid).length;
+  const pending   = allPayments.filter(p => p.status === "pending").length;
+  const revenue   = allContestants
+    .filter(u => u.feePaid)
+    .reduce((sum, u) => sum + (u.regFee || 250), 0);
+
+  setText("statTotal",     total);
+  setText("statConfirmed", confirmed);
+  setText("statPending",   pending);
+  setText("statRevenue",   `K${revenue.toLocaleString()}`);
+}
+
+function updatePendingBadge() {
+  const count = allPayments.filter(p => p.status === "pending").length;
+  const badge = document.getElementById("pendingBadge");
+  if (badge) {
+    badge.textContent = count;
+    badge.style.display = count > 0 ? "inline-flex" : "none";
+  }
+}
+
+// ── Render: pending payments table ───────────────────────────
+function renderPendingTable(tbodyId, payments, compact) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+
+  if (payments.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${compact ? 7 : 8}" class="admin-empty">
+      <i class="fa-solid fa-check-circle" style="color:var(--green)"></i> No pending payments
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = payments.map(p => {
+    const user     = allContestants.find(u => u.uid === p.userId) || {};
+    const name     = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
+    const province = user.province  || "—";
+    const entry    = user.entryType === "group" ? `Group (${user.groupName || ""})` : "Individual";
+    const date     = p.submittedAt?.toDate
+      ? p.submittedAt.toDate().toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })
+      : "—";
+
+    const entryCell = compact ? "" : `<td>${entry}</td>`;
+
+    return `
+      <tr>
+        <td>
+          <div class="ac-name">${name}</div>
+          <div class="ac-email">${user.email || ""}</div>
+        </td>
+        ${entryCell}
+        <td>${province}</td>
+        <td><strong>K${p.amount || 250}</strong></td>
+        <td>${p.method || "—"}</td>
+        <td><code class="ref-code">${p.reference || "—"}</code></td>
+        <td class="ac-date">${date}</td>
+        <td>
+          <div class="admin-action-btns">
+            <button class="admin-btn-sm confirm" onclick="openConfirmModal('${p.id}','${p.userId}','${name}','${p.reference}','${p.amount || 250}','${p.method || ""}')">
+              <i class="fa-solid fa-check"></i> Confirm
+            </button>
+            <button class="admin-btn-sm reject" onclick="openRejectModal('${p.id}','${p.userId}','${name}','${p.reference}')">
+              <i class="fa-solid fa-xmark"></i> Reject
+            </button>
+          </div>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+// ── Render: confirmed payments table ─────────────────────────
+function renderConfirmedTable() {
+  const tbody = document.getElementById("confirmedPaymentsBody");
+  if (!tbody) return;
+
+  const confirmed = allPayments.filter(p => p.status === "confirmed");
+
+  if (confirmed.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No confirmed payments yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = confirmed.map(p => {
+    const user   = allContestants.find(u => u.uid === p.userId) || {};
+    const name   = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
+    const entry  = user.entryType === "group" ? `Group (${user.groupName || ""})` : "Individual";
+    const date   = p.confirmedAt?.toDate
+      ? p.confirmedAt.toDate().toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })
+      : "—";
+
+    return `
+      <tr>
+        <td>
+          <div class="ac-name">${name}</div>
+          <div class="ac-email">${user.email || ""}</div>
+        </td>
+        <td>${entry}</td>
+        <td>${user.province || "—"}</td>
+        <td><strong>K${p.amount || 250}</strong></td>
+        <td>${p.method || "—"}</td>
+        <td><code class="ref-code">${p.reference || "—"}</code></td>
+        <td class="ac-date">${date}</td>
+      </tr>`;
+  }).join("");
+}
+
+// ── Render: all contestants table ─────────────────────────────
+function renderContestants(list) {
+  const tbody = document.getElementById("contestantsBody");
+  if (!tbody) return;
+
+  const data = list || allContestants;
+
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="admin-empty">No contestants registered yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(u => {
+    const statusClass = u.feePaid ? "status-confirmed" : u.paymentStatus === "pending" ? "status-pending" : "status-none";
+    const statusText  = u.feePaid ? "Confirmed" : u.paymentStatus === "pending" ? "Under Review" : "Unpaid";
+    const date = u.createdAt?.toDate
+      ? u.createdAt.toDate().toLocaleDateString("en-ZM", { dateStyle: "medium" })
+      : "—";
+
+    return `
+      <tr>
+        <td><div class="ac-name">${u.firstName} ${u.lastName}</div></td>
+        <td>${u.stageName || "—"}</td>
+        <td><div class="ac-email">${u.email}</div></td>
+        <td>${u.phone || "—"}</td>
+        <td>${u.province || "—"}</td>
+        <td>${u.entryType === "group" ? `Group` : "Individual"}</td>
+        <td><strong>K${u.regFee || 250}</strong></td>
+        <td><span class="admin-status-badge ${statusClass}">${statusText}</span></td>
+        <td class="ac-date">${date}</td>
+      </tr>`;
+  }).join("");
+}
+
+// ── Filter contestants ─────────────────────────────────────────
+window.filterContestants = function () {
+  const q        = document.getElementById("contestantSearch").value.toLowerCase();
+  const province = document.getElementById("contestantProvince").value;
+  const status   = document.getElementById("contestantStatus").value;
+
+  const filtered = allContestants.filter(u => {
+    const nameMatch     = !q || `${u.firstName} ${u.lastName} ${u.email} ${u.province}`.toLowerCase().includes(q);
+    const provinceMatch = !province || u.province === province;
+    const statusMatch   = !status
+      || (status === "confirmed" && u.feePaid)
+      || (status === "pending"   && !u.feePaid && u.paymentStatus === "pending")
+      || (status === "none"      && !u.feePaid && (!u.paymentStatus || u.paymentStatus === "none"));
+    return nameMatch && provinceMatch && statusMatch;
+  });
+
+  renderContestants(filtered);
+};
+
+// ── Confirm payment ───────────────────────────────────────────
+let pendingAction = null;
+
+window.openConfirmModal = function (paymentId, userId, name, reference, amount, method) {
+  document.getElementById("confirmModalDetail").innerHTML = `
+    <div class="modal-detail-row"><span>Contestant</span><strong>${name}</strong></div>
+    <div class="modal-detail-row"><span>Reference</span><code class="ref-code">${reference}</code></div>
+    <div class="modal-detail-row"><span>Amount</span><strong>K${amount}</strong></div>
+    <div class="modal-detail-row"><span>Method</span><strong>${method}</strong></div>
+  `;
+  pendingAction = { type: "confirm", paymentId, userId, reference, amount, method };
+  document.getElementById("confirmModal").classList.remove("hidden");
+};
+
+document.getElementById("confirmModalBtn").addEventListener("click", async () => {
+  if (!pendingAction || pendingAction.type !== "confirm") return;
+  const { paymentId, userId, reference, amount, method } = pendingAction;
+  closeModal();
+
+  try {
+    // Update payment record
+    await updateDoc(doc(db, "payments", paymentId), {
+      status:      "confirmed",
+      confirmedAt: serverTimestamp(),
+    });
+
+    // Update user — triggers their real-time dashboard listener
+    await updateDoc(doc(db, "users", userId), {
+      feePaid:       true,
+      paymentStatus: "confirmed",
+      receipt: {
+        id:        paymentId,
+        reference,
+        amount:    Number(amount),
+        method,
+        date:      new Date().toISOString(),
+      },
+    });
+
+    showToast(`✓ Payment confirmed for contestant.`, "success");
+  } catch (err) {
+    showToast("Error confirming payment. Try again.", "error");
+    console.error(err);
+  }
+});
+
+// ── Reject payment ────────────────────────────────────────────
+window.openRejectModal = function (paymentId, userId, name, reference) {
+  document.getElementById("rejectModalDetail").innerHTML = `
+    <div class="modal-detail-row"><span>Contestant</span><strong>${name}</strong></div>
+    <div class="modal-detail-row"><span>Reference</span><code class="ref-code">${reference}</code></div>
+  `;
+  pendingAction = { type: "reject", paymentId, userId };
+  document.getElementById("rejectModal").classList.remove("hidden");
+};
+
+document.getElementById("rejectModalBtn").addEventListener("click", async () => {
+  if (!pendingAction || pendingAction.type !== "reject") return;
+  const { paymentId, userId } = pendingAction;
+  closeModal();
+
+  try {
+    await updateDoc(doc(db, "payments", paymentId), {
+      status: "rejected",
+    });
+
+    await updateDoc(doc(db, "users", userId), {
+      paymentStatus: "none",
+      paymentRef:    null,
+    });
+
+    showToast("Payment rejected. Contestant has been notified to resubmit.", "error");
+  } catch (err) {
+    showToast("Error rejecting payment. Try again.", "error");
+    console.error(err);
+  }
+});
+
+// ── Modal helpers ─────────────────────────────────────────────
+window.closeModal = function () {
+  document.getElementById("confirmModal").classList.add("hidden");
+  document.getElementById("rejectModal").classList.add("hidden");
+  pendingAction = null;
+};
+
+// Close modal on overlay click
+document.querySelectorAll(".admin-modal-overlay").forEach(el => {
+  el.addEventListener("click", (e) => {
+    if (e.target === el) closeModal();
+  });
+});
+
+// ── Toast notification ─────────────────────────────────────────
+function showToast(msg, type = "success") {
+  const toast = document.getElementById("adminToast");
+  toast.textContent = msg;
+  toast.className   = `admin-toast ${type}`;
+  toast.classList.remove("hidden");
+  setTimeout(() => toast.classList.add("hidden"), 3500);
+}
+
+// ── Panel navigation ──────────────────────────────────────────
+const panelTitles = {
+  overview:    "Dashboard",
+  pending:     "Pending Payments",
+  confirmed:   "Confirmed Payments",
+  contestants: "All Contestants",
+};
+
+function switchPanel(name) {
+  document.querySelectorAll(".admin-panel").forEach(p     => p.classList.remove("active"));
+  document.querySelectorAll(".admin-nav-item").forEach(n  => n.classList.remove("active"));
+  document.getElementById("panel-" + name)?.classList.add("active");
+  document.querySelector(`[data-panel="${name}"]`)?.classList.add("active");
+  document.getElementById("topbarPanelTitle").textContent = panelTitles[name] || name;
+  closeSidebar();
+}
+
+document.querySelectorAll(".admin-nav-item").forEach(item => {
+  item.addEventListener("click", (e) => {
+    e.preventDefault();
+    switchPanel(item.dataset.panel);
+  });
+});
+
+// ── Sidebar ───────────────────────────────────────────────────
+function openSidebar()  {
+  document.getElementById("adminSidebar").classList.add("open");
+  document.getElementById("adminBackdrop").classList.add("show");
+}
+function closeSidebar() {
+  document.getElementById("adminSidebar").classList.remove("open");
+  document.getElementById("adminBackdrop").classList.remove("show");
+}
+
+document.getElementById("adminMenuToggle").addEventListener("click",    openSidebar);
+document.getElementById("adminSidebarClose").addEventListener("click",  closeSidebar);
+document.getElementById("adminBackdrop").addEventListener("click",      closeSidebar);
+
+// ── Sign out ──────────────────────────────────────────────────
+document.getElementById("adminSignOutBtn").addEventListener("click", async () => {
+  if (unsubUsers)    unsubUsers();
+  if (unsubPayments) unsubPayments();
+  await signOut(auth);
+  window.location.href = "login.html";
+});
+
+// ── Utility ───────────────────────────────────────────────────
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}

@@ -31,29 +31,8 @@
         <i class="fa-solid fa-credit-card"></i> Entry Fee
         <span class="nav-badge" id="feeBadge">Pending</span>
       </a>
-      <a href="#profile"    class="nav-item" data-panel="profile">
-        <i class="fa-solid fa-user-pen"></i> My Profile
-      </a>
 
       <div class="nav-section-label">Features</div>
-      <a href="#directory"  class="nav-item" data-panel="directory">
-        <i class="fa-solid fa-users"></i> Contestant Directory
-      </a>
-      <a href="#my-profile-public" class="nav-item" data-panel="my-profile-public">
-        <i class="fa-solid fa-id-card"></i> My Public Profile
-      </a>
-      <a href="#media"      class="nav-item" data-panel="media">
-        <i class="fa-solid fa-clapperboard"></i> Media &amp; Performance
-      </a>
-      <a href="#opportunities" class="nav-item" data-panel="opportunities">
-        <i class="fa-solid fa-door-open"></i> Opportunities
-      </a>
-      <a href="#industry"   class="nav-item" data-panel="industry">
-        <i class="fa-solid fa-handshake"></i> Industry Connect
-      </a>
-      <a href="#prizes"     class="nav-item" data-panel="prizes">
-        <i class="fa-solid fa-trophy"></i> Prizes &amp; Rankings
-      </a>
 
       <div class="nav-section-label">Info</div>
       <a href="#rules"      class="nav-item" data-panel="rules">
@@ -119,10 +98,10 @@
             <div class="cta-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
             <div>
               <h3>One step left – Pay your Entry Fee</h3>
-              <p>Your account is set up. Pay the K250 entry fee to complete your registration.</p>
+              <p>Your account is set up. Pay the K250 entry fee for a single artist and K450 for a group to complete your registration.</p>
             </div>
             <button class="btn-cta" onclick="switchPanel('entry-fee')">
-              Pay K250 Now <i class="fa-solid fa-arrow-right"></i>
+              Pay K250/K450 Now <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
         </div>
@@ -198,36 +177,16 @@
             <div class="fee-row fee-total"><span>Total Due</span><span id="feeSummaryTotal">K250.00</span></div>
           </div>
 
+          <div class="fee-summary">
+            <div class="fee-row"><span>Entry Type</span><span id="feeSummaryType">Group Entry</span></div>
+            <div class="fee-row"><span>Competition Entry Fee</span><span id="feeSummaryAmount">K450.00</span></div>
+            <div class="fee-row fee-total"><span>Total Due</span><span id="feeSummaryTotal">K450.00</span></div>
+          </div>
+
           <!-- Step 1: Choose method & send money -->
           <div class="payment-step">
             <div class="step-heading"><span class="step-num-circle">1</span> Send Your Payment</div>
-            <p class="step-desc">Choose how you want to pay, then send the exact amount shown above to the details below.</p>
 
-            <div class="pm-tabs">
-              <button class="pm-tab active" data-method="mobile-money" onclick="selectMethod(this,'mobile-money')">
-                <i class="fa-solid fa-mobile-screen-button"></i> Mobile Money
-              </button>
-              <button class="pm-tab" data-method="bank-transfer" onclick="selectMethod(this,'bank-transfer')">
-                <i class="fa-solid fa-building-columns"></i> Bank Transfer
-              </button>
-            </div>
-
-            <!-- Mobile Money panel -->
-            <div class="pm-panel active" id="pm-mobile-money">
-              <div class="mm-providers">
-                <label class="provider-opt">
-                  <input type="radio" name="mmProvider" value="Airtel Money" checked />
-                  <span class="provider-label"><i class="fa-solid fa-sim-card"></i> Airtel Money</span>
-                </label>
-                <label class="provider-opt">
-                  <input type="radio" name="mmProvider" value="MTN Mobile Money" />
-                  <span class="provider-label"><i class="fa-solid fa-sim-card"></i> MTN Mobile Money</span>
-                </label>
-                <label class="provider-opt">
-                  <input type="radio" name="mmProvider" value="Zamtel Kwacha" />
-                  <span class="provider-label"><i class="fa-solid fa-sim-card"></i> Zamtel Kwacha</span>
-                </label>
-              </div>
               <div class="payment-detail-box">
                 <div class="pd-row">
                   <span>Send To</span>
