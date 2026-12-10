@@ -21,37 +21,50 @@ let allPayments    = [];
 let unsubUsers     = null;
 let unsubPayments  = null;
 
-// ── Boot: verify admin flag from Firestore ────────────────────
+// ── Boot — check Firestore admins collection ──────────────────
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.href = "login.html";
     return;
   }
 
-  // Read the user's Firestore document and check isAdmin flag
+  // Check admins/{uid} document exists in Firestore
   try {
-    const snap = await getDoc(doc(db, "users", user.uid));
-
-    if (!snap.exists() || snap.data().isAdmin !== true) {
-      // Not an admin — go to contestant dashboard
-      window.location.href = "dashboard.html";
+    const adminSnap = await getDoc(doc(db, "admins", user.uid));
+    if (!adminSnap.exists()) {
+      showAccessDenied();
       return;
     }
   } catch (err) {
-    console.error("Admin check failed:", err);
-    window.location.href = "dashboard.html";
+    showAccessDenied("Could not verify admin access. Check your connection.");
     return;
   }
 
-  // Passed — load admin dashboard
+  // Confirmed admin — load the dashboard
   document.getElementById("adminUserEmail").textContent = user.email;
+  document.getElementById("adminLoadingScreen").classList.add("hidden");
+  document.getElementById("adminDashboard").classList.remove("hidden");
   startListeners();
 });
+
+// ── Show access denied without redirecting ────────────────────
+function showAccessDenied(msg) {
+  const screen = document.getElementById("adminLoadingScreen");
+  screen.innerHTML = `
+    <div class="admin-access-denied">
+      <i class="fa-solid fa-shield-halved"></i>
+      <h2>Access Denied</h2>
+      <p>${msg || "You do not have admin privileges for this account."}</p>
+      <a href="dashboard.html" class="admin-denied-btn">Go to My Dashboard</a>
+      <a href="login.html" class="admin-denied-link">Sign in with a different account</a>
+    </div>
+  `;
+}
 
 // ── Real-time Firestore listeners ─────────────────────────────
 function startListeners() {
 
-  // 1. All users — live
+  // All users — live
   unsubUsers = onSnapshot(
     query(collection(db, "users"), orderBy("createdAt", "desc")),
     (snap) => {
@@ -62,7 +75,7 @@ function startListeners() {
     (err) => console.error("Users listener error:", err)
   );
 
-  // 2. All payments — live
+  // All payments — live
   unsubPayments = onSnapshot(
     query(collection(db, "payments"), orderBy("submittedAt", "desc")),
     (snap) => {
@@ -101,7 +114,7 @@ function updatePendingBadge() {
   }
 }
 
-// ── Render: pending payments table ───────────────────────────
+// ── Render: pending payments ───────────────────────────────────
 function renderPendingTable(tbodyId, payments, compact) {
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
@@ -117,48 +130,43 @@ function renderPendingTable(tbodyId, payments, compact) {
     const user     = allContestants.find(u => u.uid === p.userId) || {};
     const name     = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
     const province = user.province  || "—";
-    const entry    = user.entryType === "group"
-      ? `Group (${user.groupName || ""})`
-      : "Individual";
+    const entry    = user.entryType === "group" ? `Group (${user.groupName || ""})` : "Individual";
     const date     = p.submittedAt?.toDate
       ? p.submittedAt.toDate().toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })
       : "—";
-
     const entryCell = compact ? "" : `<td>${entry}</td>`;
 
-    return `
-      <tr>
-        <td>
-          <div class="ac-name">${name}</div>
-          <div class="ac-email">${user.email || ""}</div>
-        </td>
-        ${entryCell}
-        <td>${province}</td>
-        <td><strong>K${p.amount || 250}</strong></td>
-        <td>${p.method || "—"}</td>
-        <td><code class="ref-code">${p.reference || "—"}</code></td>
-        <td class="ac-date">${date}</td>
-        <td>
-          <div class="admin-action-btns">
-            <button class="admin-btn-sm confirm"
-              onclick="openConfirmModal('${p.id}','${p.userId}','${name}','${p.reference}','${p.amount || 250}','${p.method || ""}')">
-              <i class="fa-solid fa-check"></i> Confirm
-            </button>
-            <button class="admin-btn-sm reject"
-              onclick="openRejectModal('${p.id}','${p.userId}','${name}','${p.reference}')">
-              <i class="fa-solid fa-xmark"></i> Reject
-            </button>
-          </div>
-        </td>
-      </tr>`;
+    return `<tr>
+      <td>
+        <div class="ac-name">${name}</div>
+        <div class="ac-email">${user.email || ""}</div>
+      </td>
+      ${entryCell}
+      <td>${province}</td>
+      <td><strong>K${p.amount || 250}</strong></td>
+      <td>${p.method || "—"}</td>
+      <td><code class="ref-code">${p.reference || "—"}</code></td>
+      <td class="ac-date">${date}</td>
+      <td>
+        <div class="admin-action-btns">
+          <button class="admin-btn-sm confirm"
+            onclick="openConfirmModal('${p.id}','${p.userId}','${name}','${p.reference}','${p.amount || 250}','${p.method || ""}')">
+            <i class="fa-solid fa-check"></i> Confirm
+          </button>
+          <button class="admin-btn-sm reject"
+            onclick="openRejectModal('${p.id}','${p.userId}','${name}','${p.reference}')">
+            <i class="fa-solid fa-xmark"></i> Reject
+          </button>
+        </div>
+      </td>
+    </tr>`;
   }).join("");
 }
 
-// ── Render: confirmed payments table ─────────────────────────
+// ── Render: confirmed payments ─────────────────────────────────
 function renderConfirmedTable() {
   const tbody = document.getElementById("confirmedPaymentsBody");
   if (!tbody) return;
-
   const confirmed = allPayments.filter(p => p.status === "confirmed");
 
   if (confirmed.length === 0) {
@@ -169,34 +177,27 @@ function renderConfirmedTable() {
   tbody.innerHTML = confirmed.map(p => {
     const user  = allContestants.find(u => u.uid === p.userId) || {};
     const name  = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
-    const entry = user.entryType === "group"
-      ? `Group (${user.groupName || ""})`
-      : "Individual";
+    const entry = user.entryType === "group" ? `Group (${user.groupName || ""})` : "Individual";
     const date  = p.confirmedAt?.toDate
       ? p.confirmedAt.toDate().toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })
       : "—";
 
-    return `
-      <tr>
-        <td>
-          <div class="ac-name">${name}</div>
-          <div class="ac-email">${user.email || ""}</div>
-        </td>
-        <td>${entry}</td>
-        <td>${user.province || "—"}</td>
-        <td><strong>K${p.amount || 250}</strong></td>
-        <td>${p.method || "—"}</td>
-        <td><code class="ref-code">${p.reference || "—"}</code></td>
-        <td class="ac-date">${date}</td>
-      </tr>`;
+    return `<tr>
+      <td><div class="ac-name">${name}</div><div class="ac-email">${user.email || ""}</div></td>
+      <td>${entry}</td>
+      <td>${user.province || "—"}</td>
+      <td><strong>K${p.amount || 250}</strong></td>
+      <td>${p.method || "—"}</td>
+      <td><code class="ref-code">${p.reference || "—"}</code></td>
+      <td class="ac-date">${date}</td>
+    </tr>`;
   }).join("");
 }
 
-// ── Render: all contestants table ─────────────────────────────
+// ── Render: all contestants ────────────────────────────────────
 function renderContestants(list) {
   const tbody = document.getElementById("contestantsBody");
   if (!tbody) return;
-
   const data = list || allContestants;
 
   if (data.length === 0) {
@@ -205,32 +206,25 @@ function renderContestants(list) {
   }
 
   tbody.innerHTML = data.map(u => {
-    const statusClass = u.feePaid
-      ? "status-confirmed"
-      : u.paymentStatus === "pending"
-        ? "status-pending"
-        : "status-none";
-    const statusText = u.feePaid
-      ? "Confirmed"
-      : u.paymentStatus === "pending"
-        ? "Under Review"
-        : "Unpaid";
+    const statusClass = u.feePaid ? "status-confirmed"
+      : u.paymentStatus === "pending" ? "status-pending" : "status-none";
+    const statusText  = u.feePaid ? "Confirmed"
+      : u.paymentStatus === "pending" ? "Under Review" : "Unpaid";
     const date = u.createdAt?.toDate
       ? u.createdAt.toDate().toLocaleDateString("en-ZM", { dateStyle: "medium" })
       : "—";
 
-    return `
-      <tr>
-        <td><div class="ac-name">${u.firstName} ${u.lastName}</div></td>
-        <td>${u.stageName || "—"}</td>
-        <td><div class="ac-email">${u.email}</div></td>
-        <td>${u.phone || "—"}</td>
-        <td>${u.province || "—"}</td>
-        <td>${u.entryType === "group" ? "Group" : "Individual"}</td>
-        <td><strong>K${u.regFee || 250}</strong></td>
-        <td><span class="admin-status-badge ${statusClass}">${statusText}</span></td>
-        <td class="ac-date">${date}</td>
-      </tr>`;
+    return `<tr>
+      <td><div class="ac-name">${u.firstName} ${u.lastName}</div></td>
+      <td>${u.stageName || "—"}</td>
+      <td><div class="ac-email">${u.email}</div></td>
+      <td>${u.phone || "—"}</td>
+      <td>${u.province || "—"}</td>
+      <td>${u.entryType === "group" ? "Group" : "Individual"}</td>
+      <td><strong>K${u.regFee || 250}</strong></td>
+      <td><span class="admin-status-badge ${statusClass}">${statusText}</span></td>
+      <td class="ac-date">${date}</td>
+    </tr>`;
   }).join("");
 }
 
@@ -253,7 +247,7 @@ window.filterContestants = function () {
   renderContestants(filtered);
 };
 
-// ── Confirm payment ───────────────────────────────────────────
+// ── Confirm payment ────────────────────────────────────────────
 let pendingAction = null;
 
 window.openConfirmModal = function (paymentId, userId, name, reference, amount, method) {
@@ -277,7 +271,6 @@ document.getElementById("confirmModalBtn").addEventListener("click", async () =>
       status:      "confirmed",
       confirmedAt: serverTimestamp(),
     });
-
     await updateDoc(doc(db, "users", userId), {
       feePaid:       true,
       paymentStatus: "confirmed",
@@ -289,15 +282,14 @@ document.getElementById("confirmModalBtn").addEventListener("click", async () =>
         date:      new Date().toISOString(),
       },
     });
-
-    showToast("✓ Payment confirmed. Contestant dashboard updated live.", "success");
+    showToast("✓ Payment confirmed. Contestant dashboard updated.", "success");
   } catch (err) {
     showToast("Error confirming payment. Try again.", "error");
     console.error(err);
   }
 });
 
-// ── Reject payment ────────────────────────────────────────────
+// ── Reject payment ─────────────────────────────────────────────
 window.openRejectModal = function (paymentId, userId, name, reference) {
   document.getElementById("rejectModalDetail").innerHTML = `
     <div class="modal-detail-row"><span>Contestant</span><strong>${name}</strong></div>
@@ -325,7 +317,7 @@ document.getElementById("rejectModalBtn").addEventListener("click", async () => 
   }
 });
 
-// ── Modal helpers ─────────────────────────────────────────────
+// ── Modal helpers ──────────────────────────────────────────────
 window.closeModal = function () {
   document.getElementById("confirmModal").classList.add("hidden");
   document.getElementById("rejectModal").classList.add("hidden");
@@ -333,10 +325,10 @@ window.closeModal = function () {
 };
 
 document.querySelectorAll(".admin-modal-overlay").forEach(el => {
-  el.addEventListener("click", (e) => { if (e.target === el) closeModal(); });
+  el.addEventListener("click", e => { if (e.target === el) closeModal(); });
 });
 
-// ── Toast ─────────────────────────────────────────────────────
+// ── Toast ──────────────────────────────────────────────────────
 function showToast(msg, type = "success") {
   const toast = document.getElementById("adminToast");
   toast.textContent = msg;
@@ -345,7 +337,7 @@ function showToast(msg, type = "success") {
   setTimeout(() => toast.classList.add("hidden"), 3500);
 }
 
-// ── Panel navigation ──────────────────────────────────────────
+// ── Panel navigation ───────────────────────────────────────────
 const panelTitles = {
   overview:    "Dashboard",
   pending:     "Pending Payments",
@@ -363,13 +355,10 @@ function switchPanel(name) {
 }
 
 document.querySelectorAll(".admin-nav-item").forEach(item => {
-  item.addEventListener("click", (e) => {
-    e.preventDefault();
-    switchPanel(item.dataset.panel);
-  });
+  item.addEventListener("click", e => { e.preventDefault(); switchPanel(item.dataset.panel); });
 });
 
-// ── Sidebar ───────────────────────────────────────────────────
+// ── Sidebar ────────────────────────────────────────────────────
 function openSidebar()  {
   document.getElementById("adminSidebar").classList.add("open");
   document.getElementById("adminBackdrop").classList.add("show");
@@ -383,7 +372,7 @@ document.getElementById("adminMenuToggle").addEventListener("click",   openSideb
 document.getElementById("adminSidebarClose").addEventListener("click", closeSidebar);
 document.getElementById("adminBackdrop").addEventListener("click",     closeSidebar);
 
-// ── Sign out ──────────────────────────────────────────────────
+// ── Sign out ───────────────────────────────────────────────────
 document.getElementById("adminSignOutBtn").addEventListener("click", async () => {
   if (unsubUsers)    unsubUsers();
   if (unsubPayments) unsubPayments();
@@ -391,7 +380,7 @@ document.getElementById("adminSignOutBtn").addEventListener("click", async () =>
   window.location.href = "login.html";
 });
 
-// ── Utility ───────────────────────────────────────────────────
+// ── Utility ────────────────────────────────────────────────────
 function setText(id, val) {
   const el = document.getElementById(id);
   if (el) el.textContent = val;
