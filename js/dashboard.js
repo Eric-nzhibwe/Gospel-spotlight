@@ -223,6 +223,13 @@ function validateRefFormat(ref, providerLabel) {
 
 // ── Submit payment reference ──────────────────────────────────
 async function submitPaymentReference() {
+  // Guard — profile must be loaded before we can proceed
+  if (!userProfile || !currentUser) {
+    const errEl = document.getElementById("paymentRefErr");
+    if (errEl) { errEl.textContent = "Profile not loaded yet. Please wait a moment and try again."; errEl.style.display = "block"; }
+    return;
+  }
+
   const methodEl = document.querySelector(".pm-tab.active");
   const method   = methodEl ? methodEl.dataset.method : "mobile-money";
   const refInput = document.getElementById("paymentRef");
