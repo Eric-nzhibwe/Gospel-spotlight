@@ -185,35 +185,37 @@ function initBankRef() {
 }
 
 // ── Reference format rules per network ───────────────────────
+// IMPORTANT: patterns are intentionally not shown to users
 const REF_PATTERNS = {
   "Airtel Money": {
-    pattern: /^[A-Z]{2}\d{10,16}$/i,
-    hint:    "Airtel Money references look like CI250101123456 (letters then numbers).",
+    // MP261210.1203.124868 — MP + 6 digits + . + 4 digits + . + 6 digits
+    pattern: /^MP\d{6}\.\d{4}\.\d{6}$/i,
+    hint:    null,
   },
   "MTN Mobile Money": {
-    pattern: /^\d{8,12}$/,
-    hint:    "MTN references are 8–12 digit numbers, e.g. 1234567890.",
+    pattern: /^MP\d{6}\.\d{4}\.\d{6}$/i,
+    hint:    null,
   },
   "Zamtel Kwacha": {
-    pattern: /^ZK\d{8,12}$/i,
-    hint:    "Zamtel references start with ZK followed by digits, e.g. ZK250101123.",
+    pattern: /^MP\d{6}\.\d{4}\.\d{6}$/i,
+    hint:    null,
   },
   "Bank Transfer": {
     pattern: /^[A-Z0-9\-\/]{6,30}$/i,
-    hint:    "Enter the reference exactly as shown on your bank receipt.",
+    hint:    null,
   },
 };
 
 function validateRefFormat(ref, providerLabel) {
-  // Reject obviously fake values
-  if (/^(.)\1+$/.test(ref))                           return { valid: false, msg: "That doesn't look like a real transaction reference." };
-  if (/^(test|fake|paid|done|yes|ok|abc|123)$/i.test(ref)) return { valid: false, msg: "Please enter your actual transaction reference." };
+  // Reject obviously fake values — no format hints given
+  if (/^(.)\1+$/.test(ref))                                return { valid: false, msg: "Invalid transaction reference. Please check your SMS and try again." };
+  if (/^(test|fake|paid|done|yes|ok|abc|123)$/i.test(ref)) return { valid: false, msg: "Invalid transaction reference. Please check your SMS and try again." };
 
   const rule = REF_PATTERNS[providerLabel];
-  if (!rule) return { valid: true }; // unknown provider — pass through
+  if (!rule) return { valid: true };
 
   if (!rule.pattern.test(ref)) {
-    return { valid: false, msg: `Invalid format. ${rule.hint}` };
+    return { valid: false, msg: "Invalid transaction reference. Please copy it exactly from your SMS confirmation." };
   }
 
   return { valid: true };
