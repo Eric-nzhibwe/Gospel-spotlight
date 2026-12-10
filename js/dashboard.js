@@ -1,4 +1,4 @@
-// Gospel Spotlight 2027 – Dashboard Logic (Firebase)
+// Gospel Spotlight 2027 – Contestant Dashboard (Firebase real-time)
 import {
   auth, db,
   requireAuth, logoutUser,
@@ -13,27 +13,57 @@ import {
   orderBy,
 } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
-// ── Boot: require login, then load dashboard ──────────────────
-let currentUser   = null;   // Firebase Auth user
-let userProfile   = null;   // Firestore profile data
-let profileUnsub  = null;   // Firestore real-time listener unsubscribe
+// ── State ─────────────────────────────────────────────────────
+let currentUser  = null;
+let userProfile  = null;
+let unsubProfile = null;   // listener: users/{uid}
+let unsubPayment = null;   // listener: payments where userId == uid
 
+// ── Boot ──────────────────────────────────────────────────────
 (async () => {
   currentUser = await requireAuth("login.html");
-  subscribeToProfile(currentUser.uid);
+  startListeners(currentUser.uid);
 })();
 
-// ── Real-time profile listener ────────────────────────────────
-function subscribeToProfile(uid) {
-  profileUnsub = onSnapshot(doc(db, "users", uid), (snap) => {
-    if (!snap.exists()) return;
-    userProfile = { uid, ...snap.data() };
+// ── Real-time listeners ───────────────────────────────────────
+function startListeners(uid) {
 
-    initTopBar();
-    initFeeStatus();
-    initProfile();
-    initBankRef();
-  });
+  // 1. User profile — fires immediately and on every admin update
+  unsubProfile = onSnapshot(
+    doc(db, "users", uid),
+    (snap) => {
+      if (!snap.exists()) return;
+      userProfile = { uid, ...snap.data() };
+      initTopBar();
+      initFeeStatus();
+      initProfile();
+      initBankRef();
+    },
+    (err) => console.error("Profile listener:", err)
+  );
+
+  // 2. This user's payments — catches status changes in real time
+  unsubPayment = onSnapshot(
+    query(
+      collection(db, "payments"),
+      where("userId", "==", uid),
+      orderBy("submittedAt", "desc")
+    ),
+    (snap) => {
+      // If a payment just moved to "confirmed" and the profile
+      // listener hasn't fired yet, re-check fee status
+      const confirmed = snap.docs.find(d => d.data().status === "confirmed");
+      if (confirmed && userProfile && !userProfile.feePaid) {
+        // Profile listener will fire shortly via admin's updateDoc —
+        // this is just a safety net to force a re-render immediately
+        userProfile.feePaid       = true;
+        userProfile.paymentStatus = "confirmed";
+        initFeeStatus();
+        initProfile();
+      }
+    },
+    (err) => console.error("Payment listener:", err)
+  );
 }
 
 // ── Top bar ───────────────────────────────────────────────────
@@ -47,7 +77,7 @@ function initTopBar() {
   document.getElementById("greetName").textContent = userProfile.firstName;
 }
 
-// ── Fee status ────────────────────────────────────────────────
+// ── Fee status — reacts to every profile change ───────────────
 function initFeeStatus() {
   const paid   = userProfile.feePaid;
   const status = userProfile.paymentStatus || "none";
@@ -56,33 +86,46 @@ function initFeeStatus() {
   badge.textContent = paid ? "Paid" : status === "pending" ? "Pending" : "Unpaid";
   badge.className   = "nav-badge " + (paid ? "paid" : status === "pending" ? "review" : "pending");
 
-  document.getElementById("feeStatusText").textContent = paid ? "Paid ✓" : status === "pending" ? "Under Review" : "Pending";
-  document.getElementById("feeStatusText").className   = "sc-value " + (paid ? "green" : status === "pending" ? "orange" : "orange");
-  document.getElementById("applicationStatus").textContent = paid ? "Confirmed" : status === "pending" ? "Awaiting confirmation" : "Awaiting fee";
-  document.getElementById("applicationStatus").className   = "sc-value " + (paid ? "green" : "gray");
+  document.getElementById("feeStatusText").textContent =
+    paid ? "Paid ✓" : status === "pending" ? "Under Review" : "Pending";
+  document.getElementById("feeStatusText").className =
+    "sc-value " + (paid ? "green" : "orange");
 
-  document.getElementById("overviewCta").classList.toggle("hidden", paid || status === "pending");
+  document.getElementById("applicationStatus").textContent =
+    paid ? "Confirmed" : status === "pending" ? "Awaiting confirmation" : "Awaiting fee";
+  document.getElementById("applicationStatus").className =
+    "sc-value " + (paid ? "green" : "gray");
+
+  document.getElementById("overviewCta").classList.toggle("hidden",    paid || status === "pending");
   document.getElementById("overviewSuccess").classList.toggle("hidden", !paid);
 
-  // Show pending notice if submitted but not yet confirmed
   const pendingNotice = document.getElementById("overviewPending");
   if (pendingNotice) {
     pendingNotice.classList.toggle("hidden", status !== "pending" || paid);
   }
 
+  const paymentSection      = document.getElementById("paymentSection");
+  const paidConfirmation    = document.getElementById("paidConfirmation");
+  const pendingConfirmation = document.getElementById("pendingConfirmation");
+
+  // Reset all three first to avoid stale state
+  paymentSection?.classList.remove("hidden");
+  paidConfirmation?.classList.add("hidden");
+  pendingConfirmation?.classList.add("hidden");
+
   if (paid) {
-    document.getElementById("paymentSection").classList.add("hidden");
-    document.getElementById("paidConfirmation").classList.remove("hidden");
+    paymentSection?.classList.add("hidden");
+    paidConfirmation?.classList.remove("hidden");
     renderReceipt();
   } else if (status === "pending") {
-    document.getElementById("paymentSection").classList.add("hidden");
-    document.getElementById("pendingConfirmation").classList.remove("hidden");
+    paymentSection?.classList.add("hidden");
+    pendingConfirmation?.classList.remove("hidden");
   } else {
     initPaymentSection();
   }
 }
 
-// ── Payment section — dynamic amounts & labels ────────────────
+// ── Payment section — amounts personalised per user ───────────
 function initPaymentSection() {
   const fee     = userProfile.regFee || 250;
   const isGroup = userProfile.entryType === "group";
@@ -90,31 +133,18 @@ function initPaymentSection() {
     ? (userProfile.groupName || "Group Entry")
     : `${userProfile.firstName} ${userProfile.lastName}`;
 
-  // Fee summary
-  const summaryType   = document.getElementById("feeSummaryType");
-  const summaryAmount = document.getElementById("feeSummaryAmount");
-  const summaryTotal  = document.getElementById("feeSummaryTotal");
-  if (summaryType)   summaryType.textContent   = isGroup ? `Group Entry (${userProfile.groupName || "Group"})` : "Individual Entry";
-  if (summaryAmount) summaryAmount.textContent = `K${fee}.00`;
-  if (summaryTotal)  summaryTotal.textContent  = `K${fee}.00`;
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-  // Mobile money amount & reference name
-  const mmAmount = document.getElementById("mmPayAmount");
-  const mmRef    = document.getElementById("mmPayRef");
-  if (mmAmount) mmAmount.textContent = `K${fee}`;
-  if (mmRef)    mmRef.textContent    = name;
-
-  // Bank transfer amount
-  const bankAmount = document.getElementById("bankPayAmount");
-  if (bankAmount) bankAmount.textContent = `K${fee}`;
-
-  // Reference hint
-  const refHint = document.getElementById("refHint");
-  if (refHint) refHint.textContent =
-    `After sending K${fee}, enter the transaction reference from your SMS confirmation below.`;
+  set("feeSummaryType",   isGroup ? `Group Entry (${userProfile.groupName || "Group"})` : "Individual Entry");
+  set("feeSummaryAmount", `K${fee}.00`);
+  set("feeSummaryTotal",  `K${fee}.00`);
+  set("mmPayAmount",      `K${fee}`);
+  set("mmPayRef",         name);
+  set("bankPayAmount",    `K${fee}`);
+  set("refHint",          `After sending K${fee}, enter the transaction reference from your SMS confirmation below.`);
 }
 
-// ── Receipt display ───────────────────────────────────────────
+// ── Receipt ───────────────────────────────────────────────────
 function renderReceipt() {
   const r   = userProfile.receipt;
   if (!r) return;
@@ -134,6 +164,10 @@ function renderReceipt() {
 function initProfile() {
   const card = document.getElementById("profileCard");
   if (!card) return;
+  const feeStatus = userProfile.feePaid ? "Paid ✓"
+    : userProfile.paymentStatus === "pending" ? "Under Review" : "Pending";
+  const feeClass  = userProfile.feePaid ? "green" : "orange";
+
   card.innerHTML = `
     <div class="profile-avatar">${(userProfile.firstName[0] + userProfile.lastName[0]).toUpperCase()}</div>
     <div class="profile-fields">
@@ -144,7 +178,7 @@ function initProfile() {
       <div class="profile-row"><span>Province</span><strong>${userProfile.province}</strong></div>
       <div class="profile-row"><span>Entry Type</span><strong>${userProfile.entryType === "group" ? `Group (${userProfile.groupName})` : "Individual"}</strong></div>
       <div class="profile-row"><span>Registration Fee</span><strong>K${userProfile.regFee}</strong></div>
-      <div class="profile-row"><span>Fee Status</span><strong class="${userProfile.feePaid ? "green" : "orange"}">${userProfile.feePaid ? "Paid ✓" : userProfile.paymentStatus === "pending" ? "Under Review" : "Pending"}</strong></div>
+      <div class="profile-row"><span>Fee Status</span><strong class="${feeClass}">${feeStatus}</strong></div>
     </div>
   `;
 }
@@ -157,26 +191,20 @@ function initBankRef() {
   if (el) el.textContent = ref;
 }
 
-// ── Payment submission (Option A — manual verification) ───────
+// ── Submit payment reference ──────────────────────────────────
 async function submitPaymentReference() {
-  const methodEl    = document.querySelector(".pm-tab.active");
-  const method      = methodEl ? methodEl.dataset.method : "mobile-money";
-  const refInput    = document.getElementById("paymentRef");
-  const ref         = refInput ? refInput.value.trim() : "";
-  const errEl       = document.getElementById("paymentRefErr");
-  const errorEl     = document.getElementById("paymentError");
+  const methodEl = document.querySelector(".pm-tab.active");
+  const method   = methodEl ? methodEl.dataset.method : "mobile-money";
+  const refInput = document.getElementById("paymentRef");
+  const ref      = refInput ? refInput.value.trim() : "";
+  const errEl    = document.getElementById("paymentRefErr");
+  const errorEl  = document.getElementById("paymentError");
 
   if (errEl)   errEl.textContent   = "";
   if (errorEl) errorEl.textContent = "";
 
-  if (!ref) {
-    if (errEl) errEl.textContent = "Please enter your transaction reference.";
-    return;
-  }
-  if (ref.length < 5) {
-    if (errEl) errEl.textContent = "Reference looks too short. Check your SMS confirmation.";
-    return;
-  }
+  if (!ref)         { if (errEl) errEl.textContent = "Please enter your transaction reference."; return; }
+  if (ref.length < 5) { if (errEl) errEl.textContent = "Reference looks too short."; return; }
 
   const payBtn     = document.getElementById("payBtn");
   const payBtnText = document.getElementById("payBtnText");
@@ -186,30 +214,30 @@ async function submitPaymentReference() {
   payBtnText.classList.add("hidden");
   payLoader.classList.remove("hidden");
 
-  const methodLabels = {
+  const methodLabel = {
     "mobile-money":  document.querySelector('input[name="mmProvider"]:checked')?.value || "Mobile Money",
     "bank-transfer": "Bank Transfer",
-  };
+  }[method] || method;
 
   try {
-    // 1. Create payment record in Firestore
+    // Write payment record
     await addDoc(collection(db, "payments"), {
       userId:      currentUser.uid,
       amount:      userProfile.regFee,
-      method:      methodLabels[method] || method,
+      method:      methodLabel,
       reference:   ref,
       status:      "pending",
       submittedAt: serverTimestamp(),
       confirmedAt: null,
     });
 
-    // 2. Update user's paymentStatus — triggers real-time listener above
+    // Update user — triggers real-time listener immediately
     await updateDoc(doc(db, "users", currentUser.uid), {
       paymentStatus: "pending",
       paymentRef:    ref,
     });
 
-    // UI update handled automatically by onSnapshot
+    // UI reacts automatically via onSnapshot — no manual update needed
 
   } catch (err) {
     payBtn.disabled = false;
@@ -252,9 +280,10 @@ document.getElementById("menuToggle").addEventListener("click",      openSidebar
 document.getElementById("sidebarClose").addEventListener("click",    closeSidebar);
 document.getElementById("sidebarBackdrop").addEventListener("click", closeSidebar);
 
-// ── Sign out ──────────────────────────────────────────────────
+// ── Sign out — clean up listeners before leaving ──────────────
 document.getElementById("signOutBtn").addEventListener("click", async () => {
-  if (profileUnsub) profileUnsub(); // stop Firestore listener
+  if (unsubProfile) unsubProfile();
+  if (unsubPayment) unsubPayment();
   await logoutUser();
   window.location.href = "../index.html";
 });
@@ -267,7 +296,7 @@ function selectMethod(btn, method) {
   document.getElementById("pm-" + method)?.classList.add("active");
 }
 
-// ── Expose globals needed by inline HTML onclick attributes ───
-window.switchPanel        = switchPanel;
-window.selectMethod       = selectMethod;
+// ── Globals for inline HTML onclick ──────────────────────────
+window.switchPanel            = switchPanel;
+window.selectMethod           = selectMethod;
 window.submitPaymentReference = submitPaymentReference;

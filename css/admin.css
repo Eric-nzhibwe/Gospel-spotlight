@@ -328,6 +328,11 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background: var(--mid-gray);
+  transition: background 0.4s;
+}
+
+.admin-live-dot.connected {
   background: var(--green);
   box-shadow: 0 0 6px rgba(39,174,96,0.6);
   animation: pulse 2s infinite;

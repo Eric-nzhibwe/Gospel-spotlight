@@ -27,24 +27,31 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-// Start listeners straight away — no auth gate
-startListeners();
+// Wait for DOM then start listeners
+document.addEventListener("DOMContentLoaded", () => {
+  startListeners();
+});
 
 // ── Real-time Firestore listeners ─────────────────────────────
 function startListeners() {
+  const liveDot = document.getElementById("adminLiveDot");
 
-  // All users — live
+  // 1. All users — live
   unsubUsers = onSnapshot(
     query(collection(db, "users"), orderBy("createdAt", "desc")),
     (snap) => {
       allContestants = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+      if (liveDot) liveDot.classList.add("connected");
       refreshStats();
       renderContestants();
     },
-    (err) => console.error("Users listener error:", err)
+    (err) => {
+      console.error("Users listener:", err);
+      if (liveDot) liveDot.classList.remove("connected");
+    }
   );
 
-  // All payments — live
+  // 2. All payments — live
   unsubPayments = onSnapshot(
     query(collection(db, "payments"), orderBy("submittedAt", "desc")),
     (snap) => {
@@ -55,7 +62,7 @@ function startListeners() {
       renderConfirmedTable();
       updatePendingBadge();
     },
-    (err) => console.error("Payments listener error:", err)
+    (err) => console.error("Payments listener:", err)
   );
 }
 
