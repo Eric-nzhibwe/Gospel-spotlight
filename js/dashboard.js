@@ -227,19 +227,30 @@ async function submitPaymentReference() {
   const method   = methodEl ? methodEl.dataset.method : "mobile-money";
   const refInput = document.getElementById("paymentRef");
   const ref      = refInput ? refInput.value.trim().toUpperCase() : "";
-  const errEl    = document.getElementById("paymentRefErr");
-  const errorEl  = document.getElementById("paymentError");
 
-  if (errEl)   errEl.textContent   = "";
-  if (errorEl) errorEl.textContent = "";
+  // Single error element — clears on every attempt
+  const errEl  = document.getElementById("paymentRefErr");
+  const setErr = (msg) => {
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.style.display = msg ? "block" : "none";
+    if (msg) refInput?.classList.add("input-error");
+    else     refInput?.classList.remove("input-error");
+  };
 
-  // Basic presence and length check
+  setErr("");
+
+  // ── 1. Presence ──────────────────────────────────────────────
   if (!ref) {
-    if (errEl) errEl.textContent = "Please enter your transaction reference.";
+    setErr("Please enter your transaction reference.");
+    refInput?.focus();
     return;
   }
+
+  // ── 2. Minimum length ────────────────────────────────────────
   if (ref.length < 6) {
-    if (errEl) errEl.textContent = "Reference is too short. Check your SMS confirmation.";
+    setErr("That reference is too short. Copy it exactly from your SMS.");
+    refInput?.focus();
     return;
   }
 
@@ -248,13 +259,15 @@ async function submitPaymentReference() {
     "bank-transfer": "Bank Transfer",
   }[method] || method;
 
-  // Format validation against known network patterns
+  // ── 3. Format check (silent pattern — not shown to user) ─────
   const formatCheck = validateRefFormat(ref, methodLabel);
   if (!formatCheck.valid) {
-    if (errEl) errEl.textContent = formatCheck.msg;
+    setErr(formatCheck.msg);
+    refInput?.focus();
     return;
   }
 
+  // ── All client-side checks passed — start loading ────────────
   const payBtn     = document.getElementById("payBtn");
   const payBtnText = document.getElementById("payBtnText");
   const payLoader  = document.getElementById("payBtnLoader");
@@ -264,7 +277,7 @@ async function submitPaymentReference() {
   payLoader.classList.remove("hidden");
 
   try {
-    // Duplicate check — has this exact reference been submitted before?
+    // ── 4. Duplicate check against Firestore ─────────────────
     const dupSnap = await getDocs(
       query(collection(db, "payments"), where("reference", "==", ref))
     );
@@ -273,12 +286,11 @@ async function submitPaymentReference() {
       payBtn.disabled = false;
       payBtnText.classList.remove("hidden");
       payLoader.classList.add("hidden");
-      if (errEl) errEl.textContent =
-        "This transaction reference has already been submitted. Contact support if this is a mistake.";
+      setErr("This reference has already been submitted. Contact support if this is a mistake.");
       return;
     }
 
-    // All checks passed — write to Firestore
+    // ── 5. All checks passed — mirror to Firestore ────────────
     await addDoc(collection(db, "payments"), {
       userId:      currentUser.uid,
       amount:      userProfile.regFee,
@@ -289,19 +301,20 @@ async function submitPaymentReference() {
       confirmedAt: null,
     });
 
-    // Update user record — triggers real-time listener immediately
+    // Update user record — fires the real-time onSnapshot on this page
+    // and on the admin dashboard simultaneously
     await updateDoc(doc(db, "users", currentUser.uid), {
       paymentStatus: "pending",
       paymentRef:    ref,
     });
 
-    // UI updates automatically via onSnapshot — nothing else needed here
+    // onSnapshot handles all UI changes — no manual DOM update needed
 
   } catch (err) {
     payBtn.disabled = false;
     payBtnText.classList.remove("hidden");
     payLoader.classList.add("hidden");
-    if (errorEl) errorEl.textContent = "Something went wrong. Please try again.";
+    setErr("Something went wrong. Please check your connection and try again.");
     console.error(err);
   }
 }
