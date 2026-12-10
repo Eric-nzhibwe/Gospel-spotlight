@@ -7,6 +7,7 @@ import {
 import {
   collection,
   addDoc,
+  getDocs,
   onSnapshot,
   query,
   where,
@@ -16,8 +17,8 @@ import {
 // ── State ─────────────────────────────────────────────────────
 let currentUser  = null;
 let userProfile  = null;
-let unsubProfile = null;   // listener: users/{uid}
-let unsubPayment = null;   // listener: payments where userId == uid
+let unsubProfile = null;
+let unsubPayment = null;
 
 // ── Boot ──────────────────────────────────────────────────────
 (async () => {
@@ -42,7 +43,7 @@ function startListeners(uid) {
     (err) => console.error("Profile listener:", err)
   );
 
-  // 2. This user's payments — catches status changes in real time
+  // 2. This user's payments — safety net for instant confirmed state
   unsubPayment = onSnapshot(
     query(
       collection(db, "payments"),
@@ -50,12 +51,8 @@ function startListeners(uid) {
       orderBy("submittedAt", "desc")
     ),
     (snap) => {
-      // If a payment just moved to "confirmed" and the profile
-      // listener hasn't fired yet, re-check fee status
       const confirmed = snap.docs.find(d => d.data().status === "confirmed");
       if (confirmed && userProfile && !userProfile.feePaid) {
-        // Profile listener will fire shortly via admin's updateDoc —
-        // this is just a safety net to force a re-render immediately
         userProfile.feePaid       = true;
         userProfile.paymentStatus = "confirmed";
         initFeeStatus();
@@ -77,7 +74,7 @@ function initTopBar() {
   document.getElementById("greetName").textContent = userProfile.firstName;
 }
 
-// ── Fee status — reacts to every profile change ───────────────
+// ── Fee status ────────────────────────────────────────────────
 function initFeeStatus() {
   const paid   = userProfile.feePaid;
   const status = userProfile.paymentStatus || "none";
@@ -104,22 +101,18 @@ function initFeeStatus() {
     pendingNotice.classList.toggle("hidden", status !== "pending" || paid);
   }
 
-  const paymentSection      = document.getElementById("paymentSection");
-  const paidConfirmation    = document.getElementById("paidConfirmation");
-  const pendingConfirmation = document.getElementById("pendingConfirmation");
-
-  // Reset all three first to avoid stale state
-  paymentSection?.classList.remove("hidden");
-  paidConfirmation?.classList.add("hidden");
-  pendingConfirmation?.classList.add("hidden");
+  // Reset payment section visibility
+  document.getElementById("paymentSection")?.classList.remove("hidden");
+  document.getElementById("paidConfirmation")?.classList.add("hidden");
+  document.getElementById("pendingConfirmation")?.classList.add("hidden");
 
   if (paid) {
-    paymentSection?.classList.add("hidden");
-    paidConfirmation?.classList.remove("hidden");
+    document.getElementById("paymentSection")?.classList.add("hidden");
+    document.getElementById("paidConfirmation")?.classList.remove("hidden");
     renderReceipt();
   } else if (status === "pending") {
-    paymentSection?.classList.add("hidden");
-    pendingConfirmation?.classList.remove("hidden");
+    document.getElementById("paymentSection")?.classList.add("hidden");
+    document.getElementById("pendingConfirmation")?.classList.remove("hidden");
   } else {
     initPaymentSection();
   }
@@ -166,7 +159,7 @@ function initProfile() {
   if (!card) return;
   const feeStatus = userProfile.feePaid ? "Paid ✓"
     : userProfile.paymentStatus === "pending" ? "Under Review" : "Pending";
-  const feeClass  = userProfile.feePaid ? "green" : "orange";
+  const feeClass = userProfile.feePaid ? "green" : "orange";
 
   card.innerHTML = `
     <div class="profile-avatar">${(userProfile.firstName[0] + userProfile.lastName[0]).toUpperCase()}</div>
@@ -191,20 +184,74 @@ function initBankRef() {
   if (el) el.textContent = ref;
 }
 
+// ── Reference format rules per network ───────────────────────
+const REF_PATTERNS = {
+  "Airtel Money": {
+    pattern: /^[A-Z]{2}\d{10,16}$/i,
+    hint:    "Airtel Money references look like CI250101123456 (letters then numbers).",
+  },
+  "MTN Mobile Money": {
+    pattern: /^\d{8,12}$/,
+    hint:    "MTN references are 8–12 digit numbers, e.g. 1234567890.",
+  },
+  "Zamtel Kwacha": {
+    pattern: /^ZK\d{8,12}$/i,
+    hint:    "Zamtel references start with ZK followed by digits, e.g. ZK250101123.",
+  },
+  "Bank Transfer": {
+    pattern: /^[A-Z0-9\-\/]{6,30}$/i,
+    hint:    "Enter the reference exactly as shown on your bank receipt.",
+  },
+};
+
+function validateRefFormat(ref, providerLabel) {
+  // Reject obviously fake values
+  if (/^(.)\1+$/.test(ref))                           return { valid: false, msg: "That doesn't look like a real transaction reference." };
+  if (/^(test|fake|paid|done|yes|ok|abc|123)$/i.test(ref)) return { valid: false, msg: "Please enter your actual transaction reference." };
+
+  const rule = REF_PATTERNS[providerLabel];
+  if (!rule) return { valid: true }; // unknown provider — pass through
+
+  if (!rule.pattern.test(ref)) {
+    return { valid: false, msg: `Invalid format. ${rule.hint}` };
+  }
+
+  return { valid: true };
+}
+
 // ── Submit payment reference ──────────────────────────────────
 async function submitPaymentReference() {
   const methodEl = document.querySelector(".pm-tab.active");
   const method   = methodEl ? methodEl.dataset.method : "mobile-money";
   const refInput = document.getElementById("paymentRef");
-  const ref      = refInput ? refInput.value.trim() : "";
+  const ref      = refInput ? refInput.value.trim().toUpperCase() : "";
   const errEl    = document.getElementById("paymentRefErr");
   const errorEl  = document.getElementById("paymentError");
 
   if (errEl)   errEl.textContent   = "";
   if (errorEl) errorEl.textContent = "";
 
-  if (!ref)         { if (errEl) errEl.textContent = "Please enter your transaction reference."; return; }
-  if (ref.length < 5) { if (errEl) errEl.textContent = "Reference looks too short."; return; }
+  // Basic presence and length check
+  if (!ref) {
+    if (errEl) errEl.textContent = "Please enter your transaction reference.";
+    return;
+  }
+  if (ref.length < 6) {
+    if (errEl) errEl.textContent = "Reference is too short. Check your SMS confirmation.";
+    return;
+  }
+
+  const methodLabel = {
+    "mobile-money":  document.querySelector('input[name="mmProvider"]:checked')?.value || "Mobile Money",
+    "bank-transfer": "Bank Transfer",
+  }[method] || method;
+
+  // Format validation against known network patterns
+  const formatCheck = validateRefFormat(ref, methodLabel);
+  if (!formatCheck.valid) {
+    if (errEl) errEl.textContent = formatCheck.msg;
+    return;
+  }
 
   const payBtn     = document.getElementById("payBtn");
   const payBtnText = document.getElementById("payBtnText");
@@ -214,13 +261,22 @@ async function submitPaymentReference() {
   payBtnText.classList.add("hidden");
   payLoader.classList.remove("hidden");
 
-  const methodLabel = {
-    "mobile-money":  document.querySelector('input[name="mmProvider"]:checked')?.value || "Mobile Money",
-    "bank-transfer": "Bank Transfer",
-  }[method] || method;
-
   try {
-    // Write payment record
+    // Duplicate check — has this exact reference been submitted before?
+    const dupSnap = await getDocs(
+      query(collection(db, "payments"), where("reference", "==", ref))
+    );
+
+    if (!dupSnap.empty) {
+      payBtn.disabled = false;
+      payBtnText.classList.remove("hidden");
+      payLoader.classList.add("hidden");
+      if (errEl) errEl.textContent =
+        "This transaction reference has already been submitted. Contact support if this is a mistake.";
+      return;
+    }
+
+    // All checks passed — write to Firestore
     await addDoc(collection(db, "payments"), {
       userId:      currentUser.uid,
       amount:      userProfile.regFee,
@@ -231,13 +287,13 @@ async function submitPaymentReference() {
       confirmedAt: null,
     });
 
-    // Update user — triggers real-time listener immediately
+    // Update user record — triggers real-time listener immediately
     await updateDoc(doc(db, "users", currentUser.uid), {
       paymentStatus: "pending",
       paymentRef:    ref,
     });
 
-    // UI reacts automatically via onSnapshot — no manual update needed
+    // UI updates automatically via onSnapshot — nothing else needed here
 
   } catch (err) {
     payBtn.disabled = false;
