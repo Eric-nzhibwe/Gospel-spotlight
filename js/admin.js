@@ -7,7 +7,6 @@ import {
 import {
   collection,
   doc,
-  getDoc,
   onSnapshot,
   updateDoc,
   query,
@@ -21,45 +20,15 @@ let allPayments    = [];
 let unsubUsers     = null;
 let unsubPayments  = null;
 
-// ── Boot — check Firestore admins collection ──────────────────
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    window.location.href = "login.html";
-    return;
+// ── Boot — show dashboard immediately, track who is logged in ─
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    document.getElementById("adminUserEmail").textContent = user.email;
   }
-
-  // Check admins/{uid} document exists in Firestore
-  try {
-    const adminSnap = await getDoc(doc(db, "admins", user.uid));
-    if (!adminSnap.exists()) {
-      showAccessDenied();
-      return;
-    }
-  } catch (err) {
-    showAccessDenied("Could not verify admin access. Check your connection.");
-    return;
-  }
-
-  // Confirmed admin — load the dashboard
-  document.getElementById("adminUserEmail").textContent = user.email;
-  document.getElementById("adminLoadingScreen").classList.add("hidden");
-  document.getElementById("adminDashboard").classList.remove("hidden");
-  startListeners();
 });
 
-// ── Show access denied without redirecting ────────────────────
-function showAccessDenied(msg) {
-  const screen = document.getElementById("adminLoadingScreen");
-  screen.innerHTML = `
-    <div class="admin-access-denied">
-      <i class="fa-solid fa-shield-halved"></i>
-      <h2>Access Denied</h2>
-      <p>${msg || "You do not have admin privileges for this account."}</p>
-      <a href="dashboard.html" class="admin-denied-btn">Go to My Dashboard</a>
-      <a href="login.html" class="admin-denied-link">Sign in with a different account</a>
-    </div>
-  `;
-}
+// Start listeners straight away — no auth gate
+startListeners();
 
 // ── Real-time Firestore listeners ─────────────────────────────
 function startListeners() {
