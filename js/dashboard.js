@@ -196,41 +196,53 @@ function initBankRef() {
   if (el) el.textContent = ref;
 }
 
-// ── Reference format rules per network ───────────────────────
-// IMPORTANT: patterns are intentionally not shown to users
-const REF_PATTERNS = {
-  "Airtel Money": {
-    // MP261210.1203.124868 — MP + 6 digits + . + 4 digits + . + 6 digits
-    pattern: /^MP\d{6}\.\d{4}\.\d{6}$/i,
-    hint:    null,
-  },
-  "MTN Mobile Money": {
-    pattern: /^MP\d{6}\.\d{4}\.\d{6}$/i,
-    hint:    null,
-  },
-  "Zamtel Kwacha": {
-    pattern: /^MP\d{6}\.\d{4}\.\d{6}$/i,
-    hint:    null,
-  },
-  "Bank Transfer": {
-    pattern: /^[A-Z0-9\-\/]{6,30}$/i,
-    hint:    null,
-  },
-};
+// ── Reference format detection & validation ───────────────────
+// Detects the network from the reference itself — no manual selector needed.
+// Patterns are not exposed to users so they cannot reverse-engineer a fake.
 
-function validateRefFormat(ref, providerLabel) {
-  // Reject obviously fake values — no format hints given
-  if (/^(.)\1+$/.test(ref))                                return { valid: false, msg: "Invalid transaction reference. Please check your SMS and try again." };
-  if (/^(test|fake|paid|done|yes|ok|abc|123)$/i.test(ref)) return { valid: false, msg: "Invalid transaction reference. Please check your SMS and try again." };
+// Mobile money (Airtel / MTN / Zamtel): MP + 6 digits + . + 4 digits + . + 6 digits
+// e.g. MP261210.1203.124868
+const MOBILE_MONEY_PATTERN = /^MP\d{6}\.\d{4}\.\d{6}$/i;
 
-  const rule = REF_PATTERNS[providerLabel];
-  if (!rule) return { valid: true };
+// Bank / EFT references: 6–30 alphanumeric characters, hyphens and slashes allowed
+const BANK_REF_PATTERN = /^[A-Z0-9\-\/]{6,30}$/i;
 
-  if (!rule.pattern.test(ref)) {
-    return { valid: false, msg: "Invalid transaction reference. Please copy it exactly from your SMS confirmation." };
+// Strings that are obviously not real references
+const FAKE_PATTERN      = /^(.)\1+$/;                              // all same char: aaaaaa
+const PLACEHOLDER_WORDS = /^(test|fake|paid|done|yes|ok|abc|123|none|null|ref|txn)$/i;
+
+/**
+ * Detects which network issued the reference and validates its format.
+ * Returns { valid, network, msg }.
+ */
+function validateRefFormat(ref) {
+  // ── Obvious fakes ────────────────────────────────────────────
+  if (FAKE_PATTERN.test(ref) || PLACEHOLDER_WORDS.test(ref)) {
+    return { valid: false, network: null, msg: "Invalid transaction reference. Please copy it exactly from your SMS confirmation." };
   }
 
-  return { valid: true };
+  // ── Mobile money ─────────────────────────────────────────────
+  if (ref.startsWith("MP")) {
+    if (!MOBILE_MONEY_PATTERN.test(ref)) {
+      return {
+        valid:   false,
+        network: "Mobile Money",
+        msg:     "That doesn't look like a valid mobile money reference. It should match the format in your SMS (e.g. MP261210.1203.124868).",
+      };
+    }
+    return { valid: true, network: "Mobile Money" };
+  }
+
+  // ── Bank / EFT ───────────────────────────────────────────────
+  if (!BANK_REF_PATTERN.test(ref)) {
+    return {
+      valid:   false,
+      network: "Bank Transfer",
+      msg:     "Invalid reference format. Use only letters, numbers, hyphens or slashes (6–30 characters).",
+    };
+  }
+
+  return { valid: true, network: "Bank Transfer" };
 }
 
 // ── Submit payment reference ──────────────────────────────────
@@ -242,8 +254,6 @@ async function submitPaymentReference() {
     return;
   }
 
-  const methodEl = document.querySelector(".pm-tab.active");
-  const method   = methodEl ? methodEl.dataset.method : "mobile-money";
   const refInput = document.getElementById("paymentRef");
   const ref      = refInput ? refInput.value.trim().toUpperCase() : "";
 
@@ -266,25 +276,29 @@ async function submitPaymentReference() {
     return;
   }
 
-  // ── 2. Minimum length ────────────────────────────────────────
+  // ── 2. Maximum length ────────────────────────────────────────
+  if (ref.length > 40) {
+    setErr("That reference is too long. Copy it exactly from your SMS or bank confirmation.");
+    refInput?.focus();
+    return;
+  }
+
+  // ── 3. Minimum length ────────────────────────────────────────
   if (ref.length < 6) {
     setErr("That reference is too short. Copy it exactly from your SMS.");
     refInput?.focus();
     return;
   }
 
-  const methodLabel = {
-    "mobile-money":  document.querySelector('input[name="mmProvider"]:checked')?.value || "Mobile Money",
-    "bank-transfer": "Bank Transfer",
-  }[method] || method;
-
-  // ── 3. Format check (silent pattern — not shown to user) ─────
-  const formatCheck = validateRefFormat(ref, methodLabel);
+  // ── 4. Format & network detection ────────────────────────────
+  const formatCheck = validateRefFormat(ref);
   if (!formatCheck.valid) {
     setErr(formatCheck.msg);
     refInput?.focus();
     return;
   }
+
+  const detectedNetwork = formatCheck.network;
 
   // ── All client-side checks passed — start loading ────────────
   const payBtn     = document.getElementById("payBtn");
@@ -296,7 +310,7 @@ async function submitPaymentReference() {
   payLoader.classList.remove("hidden");
 
   try {
-    // ── 4. Duplicate check against Firestore ─────────────────
+    // ── 5. Duplicate check against Firestore ─────────────────
     const dupSnap = await getDocs(
       query(collection(db, "payments"), where("reference", "==", ref))
     );
@@ -309,11 +323,11 @@ async function submitPaymentReference() {
       return;
     }
 
-    // ── 5. All checks passed — mirror to Firestore ────────────
+    // ── 6. All checks passed — write to Firestore ─────────────
     await addDoc(collection(db, "payments"), {
       userId:      currentUser.uid,
       amount:      userProfile.regFee,
-      method:      methodLabel,
+      method:      detectedNetwork,
       reference:   ref,
       status:      "pending",
       submittedAt: serverTimestamp(),
@@ -379,14 +393,8 @@ document.getElementById("signOutBtn").addEventListener("click", async () => {
 });
 
 // ── Payment method tabs ───────────────────────────────────────
-function selectMethod(btn, method) {
-  document.querySelectorAll(".pm-tab").forEach(t  => t.classList.remove("active"));
-  document.querySelectorAll(".pm-panel").forEach(p => p.classList.remove("active"));
-  btn.classList.add("active");
-  document.getElementById("pm-" + method)?.classList.add("active");
-}
+// (No method tabs in current UI — network is auto-detected from reference format)
 
 // ── Globals for inline HTML onclick ──────────────────────────
 window.switchPanel            = switchPanel;
-window.selectMethod           = selectMethod;
 window.submitPaymentReference = submitPaymentReference;
