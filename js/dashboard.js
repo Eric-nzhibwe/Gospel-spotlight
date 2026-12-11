@@ -23,12 +23,6 @@ let unsubPayment = null;
 // ── Boot ──────────────────────────────────────────────────────
 (async () => {
   currentUser = await requireAuth("login.html");
-  // Disable pay button until profile snapshot arrives
-  const payBtn = document.getElementById("payBtn");
-  if (payBtn) {
-    payBtn.disabled = true;
-    payBtn.title    = "Loading your profile…";
-  }
   startListeners(currentUser.uid);
 })();
 
@@ -43,9 +37,6 @@ function startListeners(uid) {
       userProfile = { uid, ...snap.data() };
       // Expose to features.js via window namespace
       window.__gsSession = userProfile;
-      // Profile is now loaded — unlock the pay button
-      const payBtn = document.getElementById("payBtn");
-      if (payBtn) { payBtn.disabled = false; payBtn.title = ""; }
       initTopBar();
       initFeeStatus();
       initProfile();
@@ -156,10 +147,6 @@ function initPaymentSection() {
   set("mmPayRef",         name);
   set("bankPayAmount",    `K${fee}`);
   set("refHint",          `After sending K${fee}, enter the transaction reference from your SMS confirmation below.`);
-
-  // Reset button to its ready state now that the profile is loaded
-  const payBtnText = document.getElementById("payBtnText");
-  if (payBtnText) payBtnText.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit for Verification';
 }
 
 // ── Receipt ───────────────────────────────────────────────────
@@ -260,27 +247,37 @@ function validateRefFormat(ref) {
 
 // ── Submit payment reference ──────────────────────────────────
 async function submitPaymentReference() {
-  // Guard — profile must be loaded before we can proceed
-  if (!userProfile || !currentUser) {
-    const errEl = document.getElementById("paymentRefErr");
-    if (errEl) { errEl.textContent = "Profile not loaded yet. Please wait a moment and try again."; errEl.style.display = "block"; }
-    return;
-  }
-
   const refInput = document.getElementById("paymentRef");
-  const ref      = refInput ? refInput.value.trim().toUpperCase() : "";
+  const errEl    = document.getElementById("paymentRefErr");
 
-  // Single error element — clears on every attempt
-  const errEl  = document.getElementById("paymentRefErr");
   const setErr = (msg) => {
     if (!errEl) return;
-    errEl.textContent = msg;
+    errEl.textContent   = msg;
     errEl.style.display = msg ? "block" : "none";
     if (msg) refInput?.classList.add("input-error");
     else     refInput?.classList.remove("input-error");
   };
 
   setErr("");
+
+  // Guard — wait up to 5 s for the profile snapshot if it hasn't arrived yet
+  if (!userProfile || !currentUser) {
+    let waited = 0;
+    await new Promise((resolve) => {
+      const check = setInterval(() => {
+        waited += 100;
+        if (userProfile && currentUser) { clearInterval(check); resolve(); }
+        else if (waited >= 5000)        { clearInterval(check); resolve(); }
+      }, 100);
+    });
+  }
+
+  if (!userProfile || !currentUser) {
+    setErr("Could not load your profile. Please refresh the page and try again.");
+    return;
+  }
+
+  const ref = refInput ? refInput.value.trim().toUpperCase() : "";
 
   // ── 1. Presence ──────────────────────────────────────────────
   if (!ref) {
