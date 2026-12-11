@@ -228,8 +228,8 @@
               <span class="field-error" id="paymentRefErr"></span>
             </div>
 
-            <button class="btn-auth pay-btn" id="payBtn" onclick="submitPaymentReference()">
-              <span id="payBtnText"><i class="fa-solid fa-paper-plane"></i> Submit for Verification</span>
+            <button class="btn-auth pay-btn" id="payBtn" onclick="submitPaymentReference()" disabled>
+              <span id="payBtnText"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading…</span>
               <span id="payBtnLoader" class="hidden"><i class="fa-solid fa-circle-notch fa-spin"></i> Submitting…</span>
             </button>
 

@@ -23,6 +23,12 @@ let unsubPayment = null;
 // ── Boot ──────────────────────────────────────────────────────
 (async () => {
   currentUser = await requireAuth("login.html");
+  // Disable pay button until profile snapshot arrives
+  const payBtn = document.getElementById("payBtn");
+  if (payBtn) {
+    payBtn.disabled = true;
+    payBtn.title    = "Loading your profile…";
+  }
   startListeners(currentUser.uid);
 })();
 
@@ -37,6 +43,9 @@ function startListeners(uid) {
       userProfile = { uid, ...snap.data() };
       // Expose to features.js via window namespace
       window.__gsSession = userProfile;
+      // Profile is now loaded — unlock the pay button
+      const payBtn = document.getElementById("payBtn");
+      if (payBtn) { payBtn.disabled = false; payBtn.title = ""; }
       initTopBar();
       initFeeStatus();
       initProfile();
@@ -147,6 +156,10 @@ function initPaymentSection() {
   set("mmPayRef",         name);
   set("bankPayAmount",    `K${fee}`);
   set("refHint",          `After sending K${fee}, enter the transaction reference from your SMS confirmation below.`);
+
+  // Reset button to its ready state now that the profile is loaded
+  const payBtnText = document.getElementById("payBtnText");
+  if (payBtnText) payBtnText.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit for Verification';
 }
 
 // ── Receipt ───────────────────────────────────────────────────
