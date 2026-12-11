@@ -1,6 +1,6 @@
 // Gospel Spotlight 2027 – Contestant Dashboard (Firebase real-time)
 import {
-  auth, db,
+  db,
   requireAuth, logoutUser,
   doc, updateDoc, serverTimestamp,
 } from "./auth.js";
@@ -35,6 +35,8 @@ function startListeners(uid) {
     (snap) => {
       if (!snap.exists()) return;
       userProfile = { uid, ...snap.data() };
+      // Expose to features.js via window namespace
+      window.__gsSession = userProfile;
       initTopBar();
       initFeeStatus();
       initProfile();
@@ -55,11 +57,21 @@ function startListeners(uid) {
       if (confirmed && userProfile && !userProfile.feePaid) {
         userProfile.feePaid       = true;
         userProfile.paymentStatus = "confirmed";
+        window.__gsSession = userProfile;
         initFeeStatus();
         initProfile();
       }
     },
     (err) => console.error("Payment listener:", err)
+  );
+
+  // 3. All users — for contestant directory and leaderboard in features.js
+  onSnapshot(
+    query(collection(db, "users"), orderBy("createdAt", "desc")),
+    (snap) => {
+      window.__gsUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    },
+    (err) => console.error("Users listener:", err)
   );
 }
 

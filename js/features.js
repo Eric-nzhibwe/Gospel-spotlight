@@ -4,6 +4,28 @@
  */
 
 // ═══════════════════════════════════════════════════════════════
+// GS NAMESPACE – bridges features.js to dashboard.js's Firebase data
+// ═══════════════════════════════════════════════════════════════
+
+const GS = {
+  /**
+   * Returns the current user profile injected by dashboard.js.
+   * Dashboard sets window.__gsSession after the Firestore snapshot loads.
+   */
+  getSession() {
+    return window.__gsSession || {};
+  },
+
+  /**
+   * Returns the full contestant list injected by dashboard.js.
+   * Dashboard sets window.__gsUsers after the Firestore snapshot loads.
+   */
+  getUsers() {
+    return window.__gsUsers || [];
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
 // SHARED DATA – Industry partners, opportunities, inspiration
 // ═══════════════════════════════════════════════════════════════
 
@@ -215,16 +237,48 @@ function renderPublicProfileCard(session, extras = {}) {
 
 function savePublicProfile() {
   const session = GS.getSession();
-  const data = {
-    bio:       document.getElementById('bioInput').value.trim(),
-    genre:     document.getElementById('genreInput').value.trim(),
-    social:    document.getElementById('socialInput').value.trim(),
-    influence: document.getElementById('influenceInput').value.trim(),
-  };
+  if (!session || !session.id) return;
+
+  const bio       = document.getElementById('bioInput').value.trim();
+  const genre     = document.getElementById('genreInput').value.trim();
+  const social    = document.getElementById('socialInput').value.trim();
+  const influence = document.getElementById('influenceInput').value.trim();
+
+  // Validation
+  const conf = document.getElementById('profileSaveConfirm');
+  conf.classList.add('hidden');
+
+  if (bio && bio.length > 500) {
+    conf.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:#e74c3c"></i> Bio must be 500 characters or fewer.';
+    conf.style.color = '#e74c3c';
+    conf.classList.remove('hidden');
+    return;
+  }
+  if (genre && genre.length > 80) {
+    conf.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:#e74c3c"></i> Genre must be 80 characters or fewer.';
+    conf.style.color = '#e74c3c';
+    conf.classList.remove('hidden');
+    return;
+  }
+  if (social && !/^@?[\w.\-]{1,50}$/.test(social.replace(/^https?:\/\/\S+/i, '').trim())) {
+    conf.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:#e74c3c"></i> Enter a valid social handle (e.g. @yourname).';
+    conf.style.color = '#e74c3c';
+    conf.classList.remove('hidden');
+    return;
+  }
+  if (influence && influence.length > 120) {
+    conf.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:#e74c3c"></i> Influences must be 120 characters or fewer.';
+    conf.style.color = '#e74c3c';
+    conf.classList.remove('hidden');
+    return;
+  }
+
+  const data = { bio, genre, social, influence };
   localStorage.setItem(`gs_pub_${session.id}`, JSON.stringify(data));
   renderPublicProfileCard(session, data);
 
-  const conf = document.getElementById('profileSaveConfirm');
+  conf.innerHTML   = '<i class="fa-solid fa-circle-check"></i> Saved!';
+  conf.style.color = '';
   conf.classList.remove('hidden');
   setTimeout(() => conf.classList.add('hidden'), 2500);
 }
@@ -258,23 +312,59 @@ function initMedia() {
 
 function submitVideo() {
   const session = GS.getSession();
+  if (!session || !session.id) return;
+
   if (!session.feePaid) {
     alert('Please complete your entry fee payment before submitting a performance.');
     switchPanel('entry-fee');
     return;
   }
 
-  const title = document.getElementById('videoTitle').value.trim();
-  const url   = document.getElementById('videoUrl').value.trim();
-  const desc  = document.getElementById('videoDesc').value.trim();
-  const errEl = document.getElementById('videoUrlErr');
+  const title  = document.getElementById('videoTitle').value.trim();
+  const url    = document.getElementById('videoUrl').value.trim();
+  const desc   = document.getElementById('videoDesc').value.trim();
+  const errEl  = document.getElementById('videoUrlErr');
   errEl.textContent = '';
+  errEl.style.display = 'none';
 
-  if (!title) { errEl.textContent = 'Please enter a performance title.'; return; }
-  if (!url)   { errEl.textContent = 'Please enter a video link.'; return; }
-  if (!/^https?:\/\/.+/.test(url)) { errEl.textContent = 'Enter a valid URL starting with https://'; return; }
+  const setErr = (msg) => {
+    errEl.textContent   = msg;
+    errEl.style.display = msg ? 'block' : 'none';
+  };
 
-  const key   = `gs_videos_${session.id}`;
+  if (!title) {
+    setErr('Please enter a performance title.');
+    document.getElementById('videoTitle').focus();
+    return;
+  }
+  if (title.length > 100) {
+    setErr('Title must be 100 characters or fewer.');
+    document.getElementById('videoTitle').focus();
+    return;
+  }
+  if (!url) {
+    setErr('Please enter a video link.');
+    document.getElementById('videoUrl').focus();
+    return;
+  }
+  if (!/^https?:\/\/.+/.test(url)) {
+    setErr('Enter a valid URL starting with https://');
+    document.getElementById('videoUrl').focus();
+    return;
+  }
+  // Only accept YouTube or Google Drive links
+  if (!/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|drive\.google\.com)/i.test(url)) {
+    setErr('Only YouTube or Google Drive links are accepted.');
+    document.getElementById('videoUrl').focus();
+    return;
+  }
+  if (desc.length > 300) {
+    setErr('Description must be 300 characters or fewer.');
+    document.getElementById('videoDesc').focus();
+    return;
+  }
+
+  const key    = `gs_videos_${session.id}`;
   const videos = JSON.parse(localStorage.getItem(key) || '[]');
   videos.unshift({
     id:      'VID-' + Date.now().toString(36).toUpperCase(),
@@ -423,15 +513,25 @@ function populateConnectSelect() {
 }
 
 function sendConnectionRequest() {
-  const session = GS.getSession();
-  const toId    = document.getElementById('connectTo').value;
-  const msg     = document.getElementById('connectMsg').value.trim();
-  const errEl   = document.getElementById('connectMsgErr');
-  errEl.textContent = '';
+  const session  = GS.getSession();
+  if (!session || !session.id) return;
 
-  if (!toId)  { errEl.textContent = 'Please select a partner.'; return; }
-  if (!msg)   { errEl.textContent = 'Please write a message.'; return; }
-  if (msg.length < 20) { errEl.textContent = 'Message is too short. Add more detail.'; return; }
+  const toId   = document.getElementById('connectTo').value;
+  const msg    = document.getElementById('connectMsg').value.trim();
+  const errEl  = document.getElementById('connectMsgErr');
+
+  errEl.textContent   = '';
+  errEl.style.display = 'none';
+
+  const setErr = (m) => {
+    errEl.textContent   = m;
+    errEl.style.display = m ? 'block' : 'none';
+  };
+
+  if (!toId)              { setErr('Please select a partner.');                        return; }
+  if (!msg)               { setErr('Please write a message.');                         return; }
+  if (msg.length < 20)    { setErr('Message is too short. Add more detail (at least 20 characters).'); return; }
+  if (msg.length > 500)   { setErr('Message is too long. Keep it under 500 characters.'); return; }
 
   const partner = INDUSTRY_PARTNERS.find(p => p.id === toId);
   const key     = `gs_requests_${session.id}`;
@@ -447,8 +547,8 @@ function sendConnectionRequest() {
   });
   localStorage.setItem(key, JSON.stringify(reqs));
 
-  document.getElementById('connectMsg').value  = '';
-  document.getElementById('connectTo').value   = '';
+  document.getElementById('connectMsg').value = '';
+  document.getElementById('connectTo').value  = '';
 
   renderSentRequests();
   const conf = document.getElementById('connectConfirm');
@@ -559,3 +659,14 @@ function initPanel(name) {
     case 'prizes':            initPrizes();          break;
   }
 }
+
+// ═══════════════════════════════════════════════════════════════
+// GLOBAL EXPORTS — required for inline onclick/oninput in dashboard.html
+// ═══════════════════════════════════════════════════════════════
+window.filterDirectory      = filterDirectory;
+window.filterOpps           = filterOpps;
+window.applyOpportunity     = applyOpportunity;
+window.savePublicProfile    = savePublicProfile;
+window.submitVideo          = submitVideo;
+window.sendConnectionRequest = sendConnectionRequest;
+window.initPanel            = initPanel;

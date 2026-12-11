@@ -1,96 +1,87 @@
-// Gospel Spotlight 2027 – App Script
+// Gospel Spotlight 2027 – Home Page Script
+import { initNavScroll, initNavDrawer, initSmoothScroll, initFadeIn } from './nav.js';
 
-// ── Navbar scroll effect ──────────────────────────────────────
-const navbar = document.getElementById('navbar');
-window.addEventListener('scroll', () => {
-  navbar.classList.toggle('scrolled', window.scrollY > 60);
-  updateActiveNav();
-});
-
-// ── Mobile nav drawer toggle ──────────────────────────────────
-const navToggle = document.getElementById('navToggle');
-const navDrawer = document.getElementById('navDrawer');
-const menuIcon  = document.getElementById('menuIcon');
-
-if (navToggle && navDrawer) {
-  navToggle.addEventListener('click', () => {
-    const open = navDrawer.classList.toggle('hidden');
-    menuIcon.className = open ? 'fa-solid fa-bars' : 'fa-solid fa-xmark';
-  });
-
-  // Close drawer on link click
-  navDrawer.querySelectorAll('a').forEach(a => {
-    a.addEventListener('click', () => {
-      navDrawer.classList.add('hidden');
-      menuIcon.className = 'fa-solid fa-bars';
-    });
-  });
-}
-
-// ── Smooth scroll ─────────────────────────────────────────────
-document.querySelectorAll('a[href^="#"]').forEach(link => {
-  link.addEventListener('click', function (e) {
-    const target = document.querySelector(this.getAttribute('href'));
-    if (target) {
-      e.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  });
-});
+initNavScroll();
+initNavDrawer();
+initSmoothScroll();
+initFadeIn('.info-item, .vision-text, .vision-quote, .reg-detail, .feature-card');
 
 // ── Floating nav active state based on scroll position ───────
 function updateActiveNav() {
-  const sections  = ['home', 'vision', 'register', 'contact'];
-  const navLinks  = document.querySelectorAll('.fnav-link');
+  const sections = ['home', 'vision', 'register', 'contact'];
+  let current    = 'home';
 
-  let current = 'home';
   sections.forEach(id => {
-    const el = document.getElementById(id) || document.querySelector(`[id="${id}"], section#${id}`);
-    // For 'home' use the hero header
     const target = id === 'home'
       ? document.querySelector('.hero')
       : document.getElementById(id);
-    if (target) {
-      const rect = target.getBoundingClientRect();
-      if (rect.top <= 120) current = id;
-    }
+    if (target && target.getBoundingClientRect().top <= 120) current = id;
   });
 
-  navLinks.forEach(link => {
+  document.querySelectorAll('.fnav-link').forEach(link => {
     link.classList.toggle('active', link.dataset.target === current);
   });
-
-  // Also update top nav links
   document.querySelectorAll('.nav-link').forEach(link => {
     const href = link.getAttribute('href').replace('#', '');
     link.classList.toggle('active', href === current);
   });
 }
 
+window.addEventListener('scroll', updateActiveNav, { passive: true });
+updateActiveNav();
+
 // ── "Notify Me" form ──────────────────────────────────────────
 function handleForm(e) {
   e.preventDefault();
-  const note = document.getElementById('form-note');
+  const note  = document.getElementById('form-note');
+  const form  = e.target;
+  const inputs = form.querySelectorAll('input');
+  const nameEl  = inputs[0];
+  const emailEl = inputs[1];
+  const phoneEl = inputs[2];
+
+  note.textContent = '';
+  note.style.color = '';
+
+  const name  = nameEl.value.trim();
+  const email = emailEl.value.trim();
+  const phone = phoneEl.value.trim();
+
+  if (!name || name.length < 2) {
+    note.textContent = 'Please enter your full name.';
+    note.style.color = '#e74c3c';
+    nameEl.focus();
+    return;
+  }
+  if (!/^[A-Za-z\s'\-]{2,60}$/.test(name)) {
+    note.textContent = 'Please enter a valid name (letters only).';
+    note.style.color = '#e74c3c';
+    nameEl.focus();
+    return;
+  }
+  if (!email) {
+    note.textContent = 'Please enter your email address.';
+    note.style.color = '#e74c3c';
+    emailEl.focus();
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    note.textContent = 'Please enter a valid email address.';
+    note.style.color = '#e74c3c';
+    emailEl.focus();
+    return;
+  }
+  if (phone && !/^[\+\d\s\-()]{7,15}$/.test(phone)) {
+    note.textContent = 'Please enter a valid phone number or leave it blank.';
+    note.style.color = '#e74c3c';
+    phoneEl.focus();
+    return;
+  }
+
   note.textContent = "Thank you! You'll be the first to hear when details drop.";
-  e.target.reset();
+  note.style.color = '#27ae60';
+  form.reset();
 }
 
-// ── Scroll fade-in ────────────────────────────────────────────
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-      observer.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.1 });
-
-document.querySelectorAll(
-  '.info-item, .vision-text, .vision-quote, .reg-detail, .feature-card'
-).forEach(el => {
-  el.classList.add('fade-in');
-  observer.observe(el);
-});
-
-// Init
-updateActiveNav();
+// Expose for inline onsubmit in index.html
+window.handleForm = handleForm;
