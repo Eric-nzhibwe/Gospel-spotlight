@@ -3,6 +3,7 @@ import {
   db,
   requireAuth, logoutUser,
   doc, updateDoc, serverTimestamp,
+  getUserProfile,
 } from "./auth.js";
 import {
   collection,
@@ -260,16 +261,22 @@ async function submitPaymentReference() {
 
   setErr("");
 
-  // Guard — wait up to 5 s for the profile snapshot if it hasn't arrived yet
+  // Guard — if the onSnapshot hasn't fired yet, fetch the profile directly
   if (!userProfile || !currentUser) {
     let waited = 0;
     await new Promise((resolve) => {
       const check = setInterval(() => {
         waited += 100;
         if (userProfile && currentUser) { clearInterval(check); resolve(); }
-        else if (waited >= 5000)        { clearInterval(check); resolve(); }
+        else if (waited >= 2000)        { clearInterval(check); resolve(); }
       }, 100);
     });
+  }
+
+  // Still missing — do a direct one-shot Firestore fetch as fallback
+  if (!userProfile && currentUser) {
+    userProfile = await getUserProfile(currentUser.uid);
+    if (userProfile) window.__gsSession = userProfile;
   }
 
   if (!userProfile || !currentUser) {
