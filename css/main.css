@@ -806,8 +806,9 @@ body {
   .hero-btn-primary, .hero-btn-outline { width: 100%; max-width: 280px; justify-content: center; }
 
   /* Floating nav — horizontally scrollable pill on mobile */
+  /* Extra bottom offset pushes the nav above the Netlify badge (~30px) */
   .float-nav-wrap {
-    bottom: 16px;
+    bottom: 56px;
     left: 0;
     right: 0;
     transform: none;
