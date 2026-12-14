@@ -170,21 +170,43 @@ function renderReceipt() {
 function initProfile() {
   const card = document.getElementById("profileCard");
   if (!card) return;
+
+  // ── Firestore fields ─────────────────────────────────────────
   const feeStatus = userProfile.feePaid ? "Paid ✓"
     : userProfile.paymentStatus === "pending" ? "Under Review" : "Pending";
   const feeClass = userProfile.feePaid ? "green" : "orange";
 
+  // ── Firebase Auth fields ─────────────────────────────────────
+  const uid          = currentUser.uid;
+  const emailVerified = currentUser.emailVerified
+    ? `<span class="green">Verified ✓</span>`
+    : `<span class="orange">Not verified</span>`;
+  const createdAt    = currentUser.metadata?.creationTime
+    ? new Date(currentUser.metadata.creationTime).toLocaleString()
+    : "—";
+  const lastSignIn   = currentUser.metadata?.lastSignInTime
+    ? new Date(currentUser.metadata.lastSignInTime).toLocaleString()
+    : "—";
+
   card.innerHTML = `
     <div class="profile-avatar">${(userProfile.firstName[0] + userProfile.lastName[0]).toUpperCase()}</div>
+
     <div class="profile-fields">
+      <p class="profile-section-label"><i class="fa-solid fa-id-card"></i> Registration Details</p>
       <div class="profile-row"><span>Full Name</span><strong>${userProfile.firstName} ${userProfile.lastName}</strong></div>
       ${userProfile.stageName ? `<div class="profile-row"><span>Stage Name</span><strong>${userProfile.stageName}</strong></div>` : ""}
       <div class="profile-row"><span>Email</span><strong>${userProfile.email}</strong></div>
       <div class="profile-row"><span>Phone</span><strong>${userProfile.phone}</strong></div>
       <div class="profile-row"><span>Province</span><strong>${userProfile.province}</strong></div>
-      <div class="profile-row"><span>Entry Type</span><strong>${userProfile.entryType === "group" ? `Group (${userProfile.groupName})` : "Individual"}</strong></div>
+      <div class="profile-row"><span>Entry Type</span><strong>${userProfile.entryType === "group" ? `Group — ${userProfile.groupName}` : "Individual"}</strong></div>
       <div class="profile-row"><span>Registration Fee</span><strong>K${userProfile.regFee}</strong></div>
       <div class="profile-row"><span>Fee Status</span><strong class="${feeClass}">${feeStatus}</strong></div>
+
+      <p class="profile-section-label" style="margin-top:18px;"><i class="fa-solid fa-shield-halved"></i> Account Identity</p>
+      <div class="profile-row"><span>User ID (UID)</span><strong class="uid-text">${uid}</strong></div>
+      <div class="profile-row"><span>Email Verified</span><strong>${emailVerified}</strong></div>
+      <div class="profile-row"><span>Account Created</span><strong>${createdAt}</strong></div>
+      <div class="profile-row"><span>Last Sign-In</span><strong>${lastSignIn}</strong></div>
     </div>
   `;
 }
@@ -201,16 +223,16 @@ function initBankRef() {
 // Detects the network from the reference itself — no manual selector needed.
 // Patterns are not exposed to users so they cannot reverse-engineer a fake.
 
-// Mobile money (Airtel / MTN / Zamtel): MP + 6 digits + . + 4 digits + . + 6 digits
-// e.g. MP261210.1203.124868
-const MOBILE_MONEY_PATTERN = /^MP\d{6}\.\d{4}\.\d{6}$/i;
+// Mobile money: PP + 6 digits (YYMMDD) + . + 4 digits (HHMM) + . + 1 letter + 5 digits
+// e.g. PP261214.1442.X04640  (format kept internal — not shown to users)
+const MOBILE_MONEY_PATTERN = /^PP(\d{2})(\d{2})(\d{2})\.(\d{2})(\d{2})\.[A-Z]\d{5}$/i;
 
-// Bank / EFT references: 6–30 alphanumeric characters, hyphens and slashes allowed
-const BANK_REF_PATTERN = /^[A-Z0-9\-\/]{6,30}$/i;
+// Bank / EFT references: 6–40 alphanumeric characters, hyphens and slashes allowed
+const BANK_REF_PATTERN = /^[A-Z0-9\-\/]{6,40}$/i;
 
 // Strings that are obviously not real references
-const FAKE_PATTERN      = /^(.)\1+$/;                              // all same char: aaaaaa
-const PLACEHOLDER_WORDS = /^(test|fake|paid|done|yes|ok|abc|123|none|null|ref|txn)$/i;
+const FAKE_PATTERN        = /^(.)\1+$/;                // all same char: aaaaaa
+const PLACEHOLDER_WORDS   = /^(test|fake|paid|done|yes|ok|abc|none|null|ref|txn)$/i; // exact word only
 
 /**
  * Detects which network issued the reference and validates its format.
@@ -223,14 +245,31 @@ function validateRefFormat(ref) {
   }
 
   // ── Mobile money ─────────────────────────────────────────────
-  if (ref.startsWith("MP")) {
-    if (!MOBILE_MONEY_PATTERN.test(ref)) {
+  if (ref.toUpperCase().startsWith("PP")) {
+    const match = MOBILE_MONEY_PATTERN.exec(ref);
+    if (!match) {
       return {
         valid:   false,
         network: "Mobile Money",
-        msg:     "That doesn't look like a valid mobile money reference. It should match the format in your SMS (e.g. MP261210.1203.124868).",
+        msg:     "That doesn't look like a valid mobile money reference. Please copy it exactly from your SMS confirmation.",
       };
     }
+
+    // Lightweight date/time sanity — catch impossible values like month 99
+    const [, yy, mm, dd, hh, min] = match.map((v, i) => i === 0 ? v : Number(v));
+    const monthOk  = mm  >= 1  && mm  <= 12;
+    const dayOk    = dd  >= 1  && dd  <= 31;
+    const hourOk   = hh  >= 0  && hh  <= 23;
+    const minuteOk = min >= 0  && min <= 59;
+
+    if (!monthOk || !dayOk || !hourOk || !minuteOk) {
+      return {
+        valid:   false,
+        network: "Mobile Money",
+        msg:     "That doesn't look like a valid mobile money reference. Please copy it exactly from your SMS confirmation.",
+      };
+    }
+
     return { valid: true, network: "Mobile Money" };
   }
 
@@ -239,7 +278,7 @@ function validateRefFormat(ref) {
     return {
       valid:   false,
       network: "Bank Transfer",
-      msg:     "Invalid reference format. Use only letters, numbers, hyphens or slashes (6–30 characters).",
+      msg:     "Invalid reference format. Use only letters, numbers, hyphens or slashes (6–40 characters).",
     };
   }
 
