@@ -274,19 +274,27 @@ document.getElementById("confirmModalBtn").addEventListener("click", async () =>
   closeModal();
 
   try {
+    // Generate a human-readable receipt number:
+    // GSC-2027-HHMM-XXXX  where HHMM = confirmation time, XXXX = last 4 of paymentId
+    const now       = new Date();
+    const hhmm      = String(now.getHours()).padStart(2,"0") + String(now.getMinutes()).padStart(2,"0");
+    const suffix    = paymentId.slice(-4).toUpperCase();
+    const receiptNo = `GSC-2027-${hhmm}-${suffix}`;
+
     await updateDoc(doc(db, "payments", paymentId), {
       status:      "confirmed",
       confirmedAt: serverTimestamp(),
+      receiptNo,
     });
     await updateDoc(doc(db, "users", userId), {
       feePaid:       true,
       paymentStatus: "confirmed",
       receipt: {
-        id:        paymentId,
+        id:        receiptNo,
         reference,
         amount:    Number(amount),
         method,
-        date:      new Date().toISOString(),
+        date:      now.toISOString(),
       },
     });
     showToast("✓ Payment confirmed. Contestant dashboard updated.", "success");

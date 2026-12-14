@@ -236,15 +236,91 @@ function renderReceipt() {
   if (!r) return;
   const box = document.getElementById("receiptBox");
   if (!box) return;
+
+  const formattedDate = r.date
+    ? new Date(r.date).toLocaleString("en-ZM", { dateStyle: "long", timeStyle: "short" })
+    : "—";
+
   box.innerHTML = `
-    <div class="receipt-row"><span>Receipt No.</span><strong>${r.id}</strong></div>
-    <div class="receipt-row"><span>Amount</span><strong>K${userProfile.regFee}.00</strong></div>
-    <div class="receipt-row"><span>Method</span><strong>${r.method}</strong></div>
-    <div class="receipt-row"><span>Reference</span><strong>${r.reference}</strong></div>
-    <div class="receipt-row"><span>Date</span><strong>${new Date(r.date).toLocaleString()}</strong></div>
+    <div class="receipt-row"><span>Receipt No.</span><strong class="receipt-no">${r.id || "—"}</strong></div>
+    <div class="receipt-row"><span>Contestant</span><strong>${userProfile.firstName} ${userProfile.lastName}</strong></div>
+    <div class="receipt-row"><span>Entry Type</span><strong>${userProfile.entryType === "group" ? `Group — ${userProfile.groupName}` : "Individual"}</strong></div>
+    <div class="receipt-row"><span>Amount</span><strong>K${r.amount || userProfile.regFee}.00</strong></div>
+    <div class="receipt-row"><span>Method</span><strong>${r.method || "—"}</strong></div>
+    <div class="receipt-row"><span>Airtel TID</span><strong class="receipt-tid">${r.reference || "—"}</strong></div>
+    <div class="receipt-row"><span>Date</span><strong>${formattedDate}</strong></div>
     <div class="receipt-row"><span>Status</span><strong class="green">Confirmed ✓</strong></div>
+    <button class="btn-download-receipt" onclick="downloadReceipt()">
+      <i class="fa-solid fa-download"></i> Download Receipt
+    </button>
   `;
 }
+
+// ── Download receipt as PDF via browser print ─────────────────
+window.downloadReceipt = function () {
+  const r    = userProfile?.receipt;
+  if (!r) return;
+
+  const formattedDate = r.date
+    ? new Date(r.date).toLocaleString("en-ZM", { dateStyle: "long", timeStyle: "short" })
+    : "—";
+  const entryType = userProfile.entryType === "group"
+    ? `Group — ${userProfile.groupName}`
+    : "Individual";
+
+  const win = window.open("", "_blank");
+  win.document.write(`
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>Receipt ${r.id}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Lato:wght@400;700&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Lato',sans-serif;background:#fff;color:#111;padding:48px 40px;max-width:520px;margin:auto}
+    .logo-row{text-align:center;margin-bottom:28px}
+    .logo-title{font-family:'Cinzel',serif;font-size:1.6rem;font-weight:900;color:#111;letter-spacing:.04em}
+    .logo-title span{color:#B8860B}
+    .logo-sub{font-size:.78rem;color:#888;margin-top:4px;letter-spacing:.08em;text-transform:uppercase}
+    .receipt-title{text-align:center;font-family:'Cinzel',serif;font-size:1rem;font-weight:700;
+      text-transform:uppercase;letter-spacing:.14em;color:#B8860B;margin-bottom:24px;
+      padding-bottom:12px;border-bottom:2px solid #B8860B}
+    .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:.9rem}
+    .row:last-of-type{border-bottom:none}
+    .row span{color:#888}
+    .row strong{color:#111;text-align:right;max-width:60%}
+    .receipt-no{font-family:monospace;font-size:.85rem;background:#f5f5f5;padding:2px 8px;border-radius:4px}
+    .tid{font-family:monospace;font-size:.82rem}
+    .status{color:#27ae60;font-weight:700}
+    .footer{margin-top:32px;text-align:center;font-size:.72rem;color:#aaa;line-height:1.6;border-top:1px solid #eee;padding-top:16px}
+    @media print{body{padding:24px}button{display:none!important}}
+  </style>
+</head>
+<body>
+  <div class="logo-row">
+    <div class="logo-title">Gospel <span>Spotlight</span></div>
+    <div class="logo-sub">Official Payment Receipt · Zambia 2027</div>
+  </div>
+  <div class="receipt-title">Entry Fee Receipt</div>
+  <div class="row"><span>Receipt No.</span><strong><span class="receipt-no">${r.id || "—"}</span></strong></div>
+  <div class="row"><span>Contestant</span><strong>${userProfile.firstName} ${userProfile.lastName}</strong></div>
+  <div class="row"><span>Entry Type</span><strong>${entryType}</strong></div>
+  <div class="row"><span>Amount Paid</span><strong>K${r.amount || userProfile.regFee}.00</strong></div>
+  <div class="row"><span>Payment Method</span><strong>${r.method || "—"}</strong></div>
+  <div class="row"><span>Airtel TID</span><strong><span class="tid">${r.reference || "—"}</span></strong></div>
+  <div class="row"><span>Date &amp; Time</span><strong>${formattedDate}</strong></div>
+  <div class="row"><span>Status</span><strong><span class="status">Confirmed ✓</span></strong></div>
+  <div class="footer">
+    This receipt confirms your official entry into the Gospel Spotlight 2027 competition.<br>
+    Keep it for your records. Issued by Fame Creative Media · Zambia.<br><br>
+    gospel-spotlightnet.netlify.app
+  </div>
+  <script>window.onload=()=>{window.print()}<\/script>
+</body>
+</html>`);
+  win.document.close();
+};
 
 // ── Profile card ──────────────────────────────────────────────
 function initProfile() {
