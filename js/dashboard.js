@@ -75,7 +75,6 @@ function startListeners(uid) {
       initTopBar();
       initFeeStatus();
       initProfile();
-      initBankRef();
     },
     (err) => console.error("Profile listener:", err)
   );
@@ -228,8 +227,7 @@ function initPaymentSection() {
   set("feeSummaryTotal",  `K${fee}.00`);
   set("mmPayAmount",      `K${fee}`);
   set("mmPayRef",         name);
-  set("bankPayAmount",    `K${fee}`);
-  set("refHint",          `After sending K${fee}, enter the transaction reference from your SMS confirmation below.`);
+  set("refHint",          `After sending K${fee} via Airtel Money, enter the transaction reference from your SMS confirmation below.`);
 }
 
 // ── Receipt ───────────────────────────────────────────────────
@@ -293,31 +291,17 @@ function initProfile() {
   `;
 }
 
-// ── Bank reference ────────────────────────────────────────────
-function initBankRef() {
-  if (!currentUser) return;
-  const ref = `GSC2027-${currentUser.uid.slice(-6).toUpperCase()}`;
-  const el  = document.getElementById("bankRef");
-  if (el) el.textContent = ref;
-}
-
 // ── Reference format detection & validation ───────────────────
-// Detects the network from the reference itself — no manual selector needed.
-// Patterns are not exposed to users so they cannot reverse-engineer a fake.
-
-// Mobile money: PP + 6 digits (YYMMDD) + . + 4 digits (HHMM) + . + 1 letter + 5 digits
-// e.g. PP261214.1442.X04640  (format kept internal — not shown to users)
+// Airtel Money TIDs only. Format kept internal — not shown to users.
+// PP + 6 digits (YYMMDD) + . + 4 digits (HHMM) + . + 1 letter + 5 digits
 const MOBILE_MONEY_PATTERN = /^PP(\d{2})(\d{2})(\d{2})\.(\d{2})(\d{2})\.[A-Z]\d{5}$/i;
 
-// Bank / EFT references: 6–40 alphanumeric characters, hyphens and slashes allowed
-const BANK_REF_PATTERN = /^[A-Z0-9\-\/]{6,40}$/i;
-
 // Strings that are obviously not real references
-const FAKE_PATTERN        = /^(.)\1+$/;                // all same char: aaaaaa
-const PLACEHOLDER_WORDS   = /^(test|fake|paid|done|yes|ok|abc|none|null|ref|txn)$/i; // exact word only
+const FAKE_PATTERN      = /^(.)\1+$/;
+const PLACEHOLDER_WORDS = /^(test|fake|paid|done|yes|ok|abc|none|null|ref|txn)$/i;
 
 /**
- * Detects which network issued the reference and validates its format.
+ * Validates an Airtel Money TID.
  * Returns { valid, network, msg }.
  */
 function validateRefFormat(ref) {
@@ -326,45 +310,27 @@ function validateRefFormat(ref) {
     return { valid: false, network: null, msg: "Invalid transaction reference. Please copy it exactly from your SMS confirmation." };
   }
 
-  // ── Mobile money ─────────────────────────────────────────────
-  if (ref.toUpperCase().startsWith("PP")) {
-    const match = MOBILE_MONEY_PATTERN.exec(ref);
-    if (!match) {
-      return {
-        valid:   false,
-        network: "Mobile Money",
-        msg:     "That doesn't look like a valid mobile money reference. Please copy it exactly from your SMS confirmation.",
-      };
-    }
-
-    // Lightweight date/time sanity — catch impossible values like month 99
-    const [, yy, mm, dd, hh, min] = match.map((v, i) => i === 0 ? v : Number(v));
-    const monthOk  = mm  >= 1  && mm  <= 12;
-    const dayOk    = dd  >= 1  && dd  <= 31;
-    const hourOk   = hh  >= 0  && hh  <= 23;
-    const minuteOk = min >= 0  && min <= 59;
-
-    if (!monthOk || !dayOk || !hourOk || !minuteOk) {
-      return {
-        valid:   false,
-        network: "Mobile Money",
-        msg:     "That doesn't look like a valid mobile money reference. Please copy it exactly from your SMS confirmation.",
-      };
-    }
-
-    return { valid: true, network: "Mobile Money" };
-  }
-
-  // ── Bank / EFT ───────────────────────────────────────────────
-  if (!BANK_REF_PATTERN.test(ref)) {
+  // ── Airtel Money TID ─────────────────────────────────────────
+  const match = MOBILE_MONEY_PATTERN.exec(ref);
+  if (!match) {
     return {
-      valid:   false,
-      network: "Bank Transfer",
-      msg:     "Invalid reference format. Use only letters, numbers, hyphens or slashes (6–40 characters).",
+      valid: false,
+      network: null,
+      msg: "Invalid transaction reference. Please copy it exactly from your Airtel Money SMS confirmation.",
     };
   }
 
-  return { valid: true, network: "Bank Transfer" };
+  // Date/time sanity check
+  const [, , mm, dd, hh, min] = match.map((v, i) => i === 0 ? v : Number(v));
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || min > 59) {
+    return {
+      valid: false,
+      network: null,
+      msg: "Invalid transaction reference. Please copy it exactly from your Airtel Money SMS confirmation.",
+    };
+  }
+
+  return { valid: true, network: "Airtel Money" };
 }
 
 // ── Submit payment reference ──────────────────────────────────
@@ -416,7 +382,7 @@ async function submitPaymentReference() {
 
   // ── 2. Maximum length ────────────────────────────────────────
   if (ref.length > 40) {
-    setErr("That reference is too long. Copy it exactly from your SMS or bank confirmation.");
+    setErr("That reference is too long. Copy it exactly from your Airtel Money SMS confirmation.");
     refInput?.focus();
     return;
   }
