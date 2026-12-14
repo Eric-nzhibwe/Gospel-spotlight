@@ -103,17 +103,15 @@ function renderPendingTable(tbodyId, payments, compact) {
   }
 
   tbody.innerHTML = payments.map(p => {
-    const user     = allContestants.find(u => u.uid === p.userId) || {};
-    const name     = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
-    const province = user.province  || "—";
-    const entry    = user.entryType === "group"
+    const user        = allContestants.find(u => u.uid === p.userId) || {};
+    const name        = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
+    const province    = user.province  || "—";
+    const entry       = user.entryType === "group"
       ? `<span class="entry-tag group"><i class="fa-solid fa-users"></i> Group</span>`
       : `<span class="entry-tag individual"><i class="fa-solid fa-user"></i> Individual</span>`;
-    const date     = p.submittedAt?.toDate
+    const date        = p.submittedAt?.toDate
       ? p.submittedAt.toDate().toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })
       : "—";
-
-    // Expected amount comes from the user's registered regFee
     const expectedAmt = user.regFee || (user.entryType === "group" ? 450 : 250);
     const submittedAmt = Number(p.amount) || 250;
     const amountMatch  = submittedAmt === expectedAmt;
@@ -122,10 +120,9 @@ function renderPendingTable(tbodyId, payments, compact) {
       : `<span class="amount-mismatch" title="Submitted K${submittedAmt} but profile expects K${expectedAmt}">
            <i class="fa-solid fa-triangle-exclamation"></i> K${submittedAmt} <small>(expected K${expectedAmt})</small>
          </span>`;
-
     const entryCell = compact ? "" : `<td>${entry}</td>`;
 
-    return `<tr class="${!amountMatch ? 'row-warning' : ''}">
+    return `<tr class="${!amountMatch ? 'row-warning' : ''}" data-pay-id="${p.id}">
       <td>
         <div class="ac-name">${name}</div>
         <div class="ac-email">${user.email || ""}</div>
@@ -133,7 +130,7 @@ function renderPendingTable(tbodyId, payments, compact) {
       ${entryCell}
       <td>${province}</td>
       <td>${amountCell}</td>
-      <td>${p.method || "—"}</td>
+      <td>${p.method || "Airtel Money"}</td>
       <td>
         <code class="ref-code">${p.reference || "—"}</code>
         <div class="ref-verify-hint">
@@ -144,12 +141,10 @@ function renderPendingTable(tbodyId, payments, compact) {
       <td class="ac-date">${date}</td>
       <td>
         <div class="admin-action-btns">
-          <button class="admin-btn-sm confirm"
-            onclick="openConfirmModal('${p.id}','${p.userId}','${name}','${p.reference}','${submittedAmt}','${p.method || ""}','${expectedAmt}','${user.entryType || "individual"}')">
+          <button class="admin-btn-sm confirm" data-action="confirm" data-pay-id="${p.id}">
             <i class="fa-solid fa-check"></i> Confirm
           </button>
-          <button class="admin-btn-sm reject"
-            onclick="openRejectModal('${p.id}','${p.userId}','${name}','${p.reference}','${expectedAmt}','${user.entryType || "individual"}')">
+          <button class="admin-btn-sm reject"  data-action="reject"  data-pay-id="${p.id}">
             <i class="fa-solid fa-xmark"></i> Reject
           </button>
         </div>
@@ -242,44 +237,89 @@ window.filterContestants = function () {
   renderContestants(filtered);
 };
 
-// ── Confirm payment ────────────────────────────────────────────
+// ── Confirm / Reject — delegated click handler ────────────────
+// Buttons only carry data-pay-id; full objects are looked up from memory.
+// This avoids all string-escaping issues with onclick attributes.
 let pendingAction = null;
 
-window.openConfirmModal = function (paymentId, userId, name, reference, amount, method, expectedAmt, entryType) {
-  const entryLabel  = entryType === "group" ? "Group" : "Individual";
-  const amountMatch = Number(amount) === Number(expectedAmt);
+document.querySelector(".admin-content").addEventListener("click", e => {
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const payment = allPayments.find(p => p.id === btn.dataset.payId);
+  if (!payment) return;
+  const user = allContestants.find(u => u.uid === payment.userId) || {};
+  if (btn.dataset.action === "confirm") openConfirmModal(payment, user);
+  if (btn.dataset.action === "reject")  openRejectModal(payment, user);
+});
+
+function openConfirmModal(payment, user) {
+  const name         = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
+  const entryLabel   = user.entryType === "group" ? `Group — ${user.groupName || ""}` : "Individual";
+  const expectedAmt  = user.regFee || (user.entryType === "group" ? 450 : 250);
+  const submittedAmt = Number(payment.amount) || 250;
+  const method       = payment.method || "Airtel Money";
+  const amountMatch  = submittedAmt === expectedAmt;
   const amountDisplay = amountMatch
-    ? `K${amount}`
-    : `K${amount} <span class="modal-warn">(profile expects K${expectedAmt})</span>`;
+    ? `K${submittedAmt}`
+    : `K${submittedAmt} <span class="modal-warn">(profile expects K${expectedAmt})</span>`;
 
   document.getElementById("confirmModalDetail").innerHTML = `
     <div class="modal-detail-row"><span>Contestant</span><strong>${name}</strong></div>
     <div class="modal-detail-row"><span>Entry Type</span><strong>${entryLabel}</strong></div>
     <div class="modal-detail-row"><span>Expected Amount</span><strong>K${expectedAmt}</strong></div>
     <div class="modal-detail-row"><span>Submitted Amount</span><strong>${amountDisplay}</strong></div>
-    <div class="modal-detail-row"><span>Airtel TID</span><code class="ref-code">${reference}</code></div>
+    <div class="modal-detail-row"><span>Airtel TID</span><code class="ref-code">${payment.reference || "—"}</code></div>
     <div class="modal-detail-row"><span>Method</span><strong>${method}</strong></div>
     <div class="modal-verify-note">
       <i class="fa-solid fa-lightbulb"></i>
-      Open your Airtel Money statement, find TID <strong>${reference}</strong> and confirm it shows <strong>K${expectedAmt}</strong> before proceeding.
+      Open your Airtel Money statement, find TID <strong>${payment.reference}</strong>
+      and confirm it shows <strong>K${expectedAmt}</strong> before proceeding.
     </div>
   `;
-  pendingAction = { type: "confirm", paymentId, userId, reference, amount, method };
+  pendingAction = {
+    type: "confirm",
+    paymentId:   payment.id,
+    userId:      payment.userId,
+    reference:   payment.reference,
+    amount:      submittedAmt,
+    expectedAmt,
+    method,
+    userName:    name,
+    entryType:   user.entryType   || "individual",
+    entryLabel,
+    groupName:   user.groupName   || "",
+    province:    user.province    || "",
+    stageName:   user.stageName   || "",
+  };
   document.getElementById("confirmModal").classList.remove("hidden");
-};
+}
+
+function openRejectModal(payment, user) {
+  const name        = user.firstName ? `${user.firstName} ${user.lastName}` : "Unknown";
+  const entryLabel  = user.entryType === "group" ? `Group — ${user.groupName || ""}` : "Individual";
+  const expectedAmt = user.regFee || (user.entryType === "group" ? 450 : 250);
+
+  document.getElementById("rejectModalDetail").innerHTML = `
+    <div class="modal-detail-row"><span>Contestant</span><strong>${name}</strong></div>
+    <div class="modal-detail-row"><span>Entry Type</span><strong>${entryLabel}</strong></div>
+    <div class="modal-detail-row"><span>Expected Amount</span><strong>K${expectedAmt}</strong></div>
+    <div class="modal-detail-row"><span>Airtel TID</span><code class="ref-code">${payment.reference || "—"}</code></div>
+  `;
+  pendingAction = { type: "reject", paymentId: payment.id, userId: payment.userId };
+  document.getElementById("rejectModal").classList.remove("hidden");
+}
 
 document.getElementById("confirmModalBtn").addEventListener("click", async () => {
   if (!pendingAction || pendingAction.type !== "confirm") return;
-  const { paymentId, userId, reference, amount, method } = pendingAction;
+  const { paymentId, userId, reference, amount, expectedAmt, method,
+          userName, entryType, entryLabel, groupName, province, stageName } = pendingAction;
   closeModal();
 
   try {
-    // Generate a human-readable receipt number:
-    // GSC-2027-HHMM-XXXX  where HHMM = confirmation time, XXXX = last 4 of paymentId
     const now       = new Date();
     const hhmm      = String(now.getHours()).padStart(2,"0") + String(now.getMinutes()).padStart(2,"0");
     const suffix    = paymentId.slice(-4).toUpperCase();
-    const receiptNo = `GSC-2027-${hhmm}-${suffix}`;
+    const receiptNo = `GS-${hhmm}-${suffix}`;
 
     await updateDoc(doc(db, "payments", paymentId), {
       status:      "confirmed",
@@ -290,11 +330,17 @@ document.getElementById("confirmModalBtn").addEventListener("click", async () =>
       feePaid:       true,
       paymentStatus: "confirmed",
       receipt: {
-        id:        receiptNo,
+        id:         receiptNo,
         reference,
-        amount:    Number(amount),
+        amount:     Number(expectedAmt),   // always store the expected (registered) amount
         method,
-        date:      now.toISOString(),
+        date:       now.toISOString(),
+        entryType,
+        entryLabel,
+        groupName,
+        province,
+        stageName,
+        contestantName: userName,
       },
     });
     showToast("✓ Payment confirmed. Contestant dashboard updated.", "success");
@@ -303,19 +349,6 @@ document.getElementById("confirmModalBtn").addEventListener("click", async () =>
     console.error(err);
   }
 });
-
-// ── Reject payment ─────────────────────────────────────────────
-window.openRejectModal = function (paymentId, userId, name, reference, expectedAmt, entryType) {
-  const entryLabel = entryType === "group" ? "Group" : "Individual";
-  document.getElementById("rejectModalDetail").innerHTML = `
-    <div class="modal-detail-row"><span>Contestant</span><strong>${name}</strong></div>
-    <div class="modal-detail-row"><span>Entry Type</span><strong>${entryLabel}</strong></div>
-    <div class="modal-detail-row"><span>Expected Amount</span><strong>K${expectedAmt}</strong></div>
-    <div class="modal-detail-row"><span>Airtel TID</span><code class="ref-code">${reference}</code></div>
-  `;
-  pendingAction = { type: "reject", paymentId, userId };
-  document.getElementById("rejectModal").classList.remove("hidden");
-};
 
 document.getElementById("rejectModalBtn").addEventListener("click", async () => {
   if (!pendingAction || pendingAction.type !== "reject") return;

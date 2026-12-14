@@ -241,12 +241,22 @@ function renderReceipt() {
     ? new Date(r.date).toLocaleString("en-ZM", { dateStyle: "long", timeStyle: "short" })
     : "—";
 
+  // Use stored receipt fields first, fall back to userProfile
+  const contestantName = r.contestantName
+    || `${userProfile.firstName} ${userProfile.lastName}`;
+  const entryLabel = r.entryLabel
+    || (userProfile.entryType === "group" ? `Group — ${userProfile.groupName}` : "Individual");
+  const amount  = r.amount  || userProfile.regFee;
+  const method  = r.method  || "Airtel Money";
+  const province = r.province || userProfile.province || "—";
+
   box.innerHTML = `
     <div class="receipt-row"><span>Receipt No.</span><strong class="receipt-no">${r.id || "—"}</strong></div>
-    <div class="receipt-row"><span>Contestant</span><strong>${userProfile.firstName} ${userProfile.lastName}</strong></div>
-    <div class="receipt-row"><span>Entry Type</span><strong>${userProfile.entryType === "group" ? `Group — ${userProfile.groupName}` : "Individual"}</strong></div>
-    <div class="receipt-row"><span>Amount</span><strong>K${r.amount || userProfile.regFee}.00</strong></div>
-    <div class="receipt-row"><span>Method</span><strong>${r.method || "—"}</strong></div>
+    <div class="receipt-row"><span>Contestant</span><strong>${contestantName}</strong></div>
+    <div class="receipt-row"><span>Province</span><strong>${province}</strong></div>
+    <div class="receipt-row"><span>Entry Type</span><strong>${entryLabel}</strong></div>
+    <div class="receipt-row"><span>Amount Paid</span><strong>K${amount}.00</strong></div>
+    <div class="receipt-row"><span>Method</span><strong>${method}</strong></div>
     <div class="receipt-row"><span>Airtel TID</span><strong class="receipt-tid">${r.reference || "—"}</strong></div>
     <div class="receipt-row"><span>Date</span><strong>${formattedDate}</strong></div>
     <div class="receipt-row"><span>Status</span><strong class="green">Confirmed ✓</strong></div>
@@ -258,15 +268,18 @@ function renderReceipt() {
 
 // ── Download receipt as PDF via browser print ─────────────────
 window.downloadReceipt = function () {
-  const r    = userProfile?.receipt;
+  const r = userProfile?.receipt;
   if (!r) return;
 
-  const formattedDate = r.date
+  // Use stored receipt fields, fall back to userProfile
+  const contestantName = r.contestantName || `${userProfile.firstName} ${userProfile.lastName}`;
+  const entryLabel     = r.entryLabel     || (userProfile.entryType === "group" ? `Group — ${userProfile.groupName}` : "Individual");
+  const amount         = r.amount         || userProfile.regFee;
+  const method         = r.method         || "Airtel Money";
+  const province       = r.province       || userProfile.province || "—";
+  const formattedDate  = r.date
     ? new Date(r.date).toLocaleString("en-ZM", { dateStyle: "long", timeStyle: "short" })
     : "—";
-  const entryType = userProfile.entryType === "group"
-    ? `Group — ${userProfile.groupName}`
-    : "Individual";
 
   const win = window.open("", "_blank");
   win.document.write(`
@@ -289,7 +302,7 @@ window.downloadReceipt = function () {
     .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:.9rem}
     .row:last-of-type{border-bottom:none}
     .row span{color:#888}
-    .row strong{color:#111;text-align:right;max-width:60%}
+    .row strong{color:#111;text-align:right;max-width:65%}
     .receipt-no{font-family:monospace;font-size:.85rem;background:#f5f5f5;padding:2px 8px;border-radius:4px}
     .tid{font-family:monospace;font-size:.82rem}
     .status{color:#27ae60;font-weight:700}
@@ -304,10 +317,11 @@ window.downloadReceipt = function () {
   </div>
   <div class="receipt-title">Entry Fee Receipt</div>
   <div class="row"><span>Receipt No.</span><strong><span class="receipt-no">${r.id || "—"}</span></strong></div>
-  <div class="row"><span>Contestant</span><strong>${userProfile.firstName} ${userProfile.lastName}</strong></div>
-  <div class="row"><span>Entry Type</span><strong>${entryType}</strong></div>
-  <div class="row"><span>Amount Paid</span><strong>K${r.amount || userProfile.regFee}.00</strong></div>
-  <div class="row"><span>Payment Method</span><strong>${r.method || "—"}</strong></div>
+  <div class="row"><span>Contestant</span><strong>${contestantName}</strong></div>
+  <div class="row"><span>Province</span><strong>${province}</strong></div>
+  <div class="row"><span>Entry Type</span><strong>${entryLabel}</strong></div>
+  <div class="row"><span>Amount Paid</span><strong>K${amount}.00</strong></div>
+  <div class="row"><span>Payment Method</span><strong>${method}</strong></div>
   <div class="row"><span>Airtel TID</span><strong><span class="tid">${r.reference || "—"}</span></strong></div>
   <div class="row"><span>Date &amp; Time</span><strong>${formattedDate}</strong></div>
   <div class="row"><span>Status</span><strong><span class="status">Confirmed ✓</span></strong></div>
