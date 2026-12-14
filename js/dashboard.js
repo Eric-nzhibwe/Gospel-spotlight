@@ -409,9 +409,13 @@ async function submitPaymentReference() {
   const payBtnText = document.getElementById("payBtnText");
   const payLoader  = document.getElementById("payBtnLoader");
 
-  payBtn.disabled = true;
-  payBtnText.classList.add("hidden");
-  payLoader.classList.remove("hidden");
+  const setLoading = (on) => {
+    payBtn.disabled = on;
+    payBtnText.classList.toggle("hidden", on);
+    payLoader.classList.toggle("hidden", !on);
+  };
+
+  setLoading(true);
 
   try {
     // ── 5. Duplicate check against Firestore ─────────────────
@@ -420,9 +424,7 @@ async function submitPaymentReference() {
     );
 
     if (!dupSnap.empty) {
-      payBtn.disabled = false;
-      payBtnText.classList.remove("hidden");
-      payLoader.classList.add("hidden");
+      setLoading(false);
       setErr("This reference has already been submitted. Contact support if this is a mistake.");
       return;
     }
@@ -438,19 +440,17 @@ async function submitPaymentReference() {
       confirmedAt: null,
     });
 
-    // Update user record — fires the real-time onSnapshot on this page
-    // and on the admin dashboard simultaneously
     await updateDoc(doc(db, "users", currentUser.uid), {
       paymentStatus: "pending",
       paymentRef:    ref,
     });
 
-    // onSnapshot handles all UI changes — no manual DOM update needed
+    // Reset button — onSnapshot will hide the form panel shortly after
+    setLoading(false);
+    refInput.value = "";
 
   } catch (err) {
-    payBtn.disabled = false;
-    payBtnText.classList.remove("hidden");
-    payLoader.classList.add("hidden");
+    setLoading(false);
     setErr("Something went wrong. Please check your connection and try again.");
     console.error(err);
   }
