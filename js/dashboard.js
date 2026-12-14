@@ -13,6 +13,7 @@ import {
   query,
   where,
   orderBy,
+  setDoc,
 } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
 // ── State ─────────────────────────────────────────────────────
@@ -24,8 +25,35 @@ let unsubPayment = null;
 // ── Boot ──────────────────────────────────────────────────────
 (async () => {
   currentUser = await requireAuth("login.html");
+
+  // Show initials immediately from Auth display name or email
+  // while we wait for the Firestore snapshot — eliminates the blank avatar flash
+  renderEarlyAvatar(currentUser);
+
   startListeners(currentUser.uid);
 })();
+
+// ── Early avatar render (Auth-only, no Firestore needed) ──────
+function renderEarlyAvatar(user) {
+  const avatar = document.getElementById("topbarAvatar");
+  const name   = document.getElementById("topbarName");
+  if (!avatar) return;
+
+  // Try display name first, then fall back to email prefix
+  let initials = "?";
+  if (user.displayName) {
+    const parts = user.displayName.trim().split(/\s+/);
+    initials = parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : parts[0][0].toUpperCase();
+  } else if (user.email) {
+    initials = user.email[0].toUpperCase();
+  }
+
+  avatar.textContent        = initials;
+  avatar.dataset.earlyRender = "true";
+  if (name) name.textContent = user.displayName || user.email.split("@")[0];
+}
 
 // ── Real-time listeners ───────────────────────────────────────
 function startListeners(uid) {
@@ -33,8 +61,14 @@ function startListeners(uid) {
   // 1. User profile — fires immediately and on every admin update
   unsubProfile = onSnapshot(
     doc(db, "users", uid),
-    (snap) => {
-      if (!snap.exists()) return;
+    async (snap) => {
+      if (!snap.exists()) {
+        // Profile missing — Auth succeeded but Firestore write failed during signup.
+        // Re-create a minimal profile so the dashboard doesn't stay broken.
+        console.warn("Profile document missing — attempting to recover.");
+        await recoverMissingProfile(uid);
+        return;
+      }
       userProfile = { uid, ...snap.data() };
       // Expose to features.js via window namespace
       window.__gsSession = userProfile;
@@ -76,14 +110,62 @@ function startListeners(uid) {
   );
 }
 
+// ── Profile recovery ──────────────────────────────────────────
+// Called when onSnapshot returns a non-existent document.
+// Writes a minimal profile from Auth data so the user isn't stuck.
+async function recoverMissingProfile(uid) {
+  try {
+    const user     = currentUser;
+    const nameParts = (user.displayName || "").trim().split(/\s+/);
+    const firstName = nameParts[0] || user.email.split("@")[0];
+    const lastName  = nameParts[1] || "";
+
+    await setDoc(doc(db, "users", uid), {
+      firstName,
+      lastName,
+      stageName:     "",
+      email:         user.email,
+      phone:         "",
+      province:      "",
+      entryType:     "individual",
+      groupName:     "",
+      groupSize:     1,
+      regFee:        250,
+      feePaid:       false,
+      paymentStatus: "none",
+      createdAt:     serverTimestamp(),
+      recoveredAt:   serverTimestamp(),   // flag so admin can spot recovered accounts
+    });
+    // onSnapshot will re-fire automatically after the write
+  } catch (err) {
+    console.error("Profile recovery failed:", err);
+    // Show a soft warning in the topbar so the user knows to contact support
+    const name = document.getElementById("topbarName");
+    if (name) name.textContent = "Profile error — please contact support";
+  }
+}
+
 // ── Top bar ───────────────────────────────────────────────────
 function initTopBar() {
   const initials = (userProfile.firstName[0] + userProfile.lastName[0]).toUpperCase();
-  document.getElementById("topbarAvatar").textContent = initials;
-  document.getElementById("topbarName").textContent   =
-    userProfile.stageName
-      ? `${userProfile.firstName} "${userProfile.stageName}"`
-      : userProfile.firstName;
+  const avatar   = document.getElementById("topbarAvatar");
+  const nameEl   = document.getElementById("topbarName");
+
+  avatar.textContent = initials;
+  // Remove early-render flag now that we have real Firestore data
+  delete avatar.dataset.earlyRender;
+
+  // Tooltip shows full registered name on hover
+  const fullName = userProfile.stageName
+    ? `${userProfile.firstName} ${userProfile.lastName} · "${userProfile.stageName}"`
+    : `${userProfile.firstName} ${userProfile.lastName}`;
+  avatar.title = fullName;
+  avatar.setAttribute("aria-label", `Logged in as ${fullName}`);
+
+  nameEl.textContent = userProfile.stageName
+    ? `${userProfile.firstName} "${userProfile.stageName}"`
+    : userProfile.firstName;
+
   document.getElementById("greetName").textContent = userProfile.firstName;
 }
 

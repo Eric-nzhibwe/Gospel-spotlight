@@ -219,6 +219,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: default;
+  transition: background 0.3s;
+}
+
+/* While waiting for Firestore — subtle pulse to show it's loading */
+.topbar-avatar[data-early-render="true"] {
+  animation: avatar-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes avatar-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.55; }
 }
 
 .topbar-name {

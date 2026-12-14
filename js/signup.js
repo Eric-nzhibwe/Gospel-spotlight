@@ -1,6 +1,6 @@
 // Gospel Spotlight 2027 – Signup Page Logic (Firebase)
 import {
-  requireGuest, registerUser,
+  requireGuest, registerUser, getUserProfile,
   togglePw, setLoading,
   showFieldError, clearFieldErrors, showFormError,
 } from "./auth.js";
@@ -130,7 +130,7 @@ form.addEventListener("submit", async function (e) {
   const regFee    = entryType === "group" ? 450 : 250;
 
   try {
-    await registerUser({
+    const user = await registerUser({
       firstName:  document.getElementById("firstName").value.trim(),
       lastName:   document.getElementById("lastName").value.trim(),
       stageName:  document.getElementById("stageName").value.trim(),
@@ -144,6 +144,13 @@ form.addEventListener("submit", async function (e) {
       regFee,
     });
 
+    // Verify the Firestore profile was actually written before redirecting
+    const profile = await getUserProfile(user.uid);
+    if (!profile) {
+      // Write succeeded on Auth but Firestore failed — show a clear error
+      throw new Error("profile-write-failed");
+    }
+
     sessionStorage.removeItem("gs_entry_type");
     window.location.href = "dashboard.html";
 
@@ -154,6 +161,7 @@ form.addEventListener("submit", async function (e) {
       "auth/email-already-in-use": "An account with that email already exists.",
       "auth/weak-password":        "Password must be at least 8 characters.",
       "auth/invalid-email":        "Enter a valid email address.",
+      "profile-write-failed":      "Account created but your profile could not be saved. Please contact support.",
     };
     showFormError("formError", messages[err.code] || "Registration failed. Please try again.");
   }
