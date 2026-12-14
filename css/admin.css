@@ -803,3 +803,89 @@
   .admin-modal-actions { flex-direction: column; }
   .admin-toast { left: 16px; right: 16px; bottom: 16px; }
 }
+
+/* =============================================
+   PAYMENT VERIFICATION — entry type tags,
+   amount mismatch, TID verify hint, modal note
+   ============================================= */
+
+/* Entry type pill tags in pending table */
+.entry-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+.entry-tag.individual {
+  background: rgba(41,128,185,0.12);
+  color: #2980b9;
+}
+.entry-tag.group {
+  background: rgba(142,68,173,0.12);
+  color: #8e44ad;
+}
+
+/* Amount confirmed */
+.amount-ok { color: var(--green); }
+
+/* Amount mismatch — red warning */
+.amount-mismatch {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.amount-mismatch small {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #c0392b;
+}
+
+/* Whole row highlight when amount mismatches */
+tr.row-warning td {
+  background: rgba(231,76,60,0.04);
+}
+
+/* Verify hint under the TID in the table */
+.ref-verify-hint {
+  font-size: 0.72rem;
+  color: var(--mid-gray);
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ref-verify-hint i { color: var(--accent); font-size: 0.65rem; }
+.ref-verify-hint strong { color: var(--darker); }
+
+/* Modal verify instruction note */
+.modal-verify-note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: rgba(184,134,11,0.08);
+  border: 1px solid rgba(184,134,11,0.25);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #555;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.modal-verify-note i { color: var(--accent); margin-top: 2px; flex-shrink: 0; }
+.modal-verify-note strong { color: var(--darker); }
+
+/* Inline modal amount mismatch warning */
+.modal-warn {
+  color: var(--red);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-left: 4px;
+}
