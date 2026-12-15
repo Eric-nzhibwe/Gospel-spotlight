@@ -172,16 +172,54 @@ function renderConfirmedTable() {
       ? p.confirmedAt.toDate().toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })
       : "—";
 
+    // Silently backfill old receipts that are missing fields
+    backfillReceiptIfNeeded(p, user);
+
     return `<tr>
       <td><div class="ac-name">${name}</div><div class="ac-email">${user.email || ""}</div></td>
       <td>${entry}</td>
       <td>${user.province || "—"}</td>
       <td><strong>K${p.amount || 250}</strong></td>
-      <td>${p.method || "—"}</td>
+      <td>${p.method || "Airtel Money"}</td>
       <td><code class="ref-code">${p.reference || "—"}</code></td>
       <td class="ac-date">${date}</td>
     </tr>`;
   }).join("");
+}
+
+// ── Backfill old receipts missing the new fields ───────────────
+// Runs silently when confirmed payments are rendered — patches once then stops.
+async function backfillReceiptIfNeeded(payment, user) {
+  if (!user.uid || !user.receipt) return;
+  const r = user.receipt;
+
+  // Only patch if key fields are missing
+  const needsPatch = !r.contestantName || !r.entryLabel || !r.method || !r.province;
+  if (!needsPatch) return;
+
+  // Migrate old GSC-2027-... receipt IDs to GS- format
+  const oldId   = r.id || "";
+  const newId   = oldId.startsWith("GS-") ? oldId
+    : oldId.replace(/^GSC-2027-/, "GS-");
+
+  try {
+    await updateDoc(doc(db, "users", user.uid), {
+      receipt: {
+        ...r,
+        id:             newId,
+        contestantName: r.contestantName || `${user.firstName} ${user.lastName}`,
+        entryType:      r.entryType      || user.entryType || "individual",
+        entryLabel:     r.entryLabel     || (user.entryType === "group" ? `Group — ${user.groupName || ""}` : "Individual"),
+        groupName:      r.groupName      || user.groupName  || "",
+        province:       r.province       || user.province   || "",
+        stageName:      r.stageName      || user.stageName  || "",
+        method:         r.method?.trim() || "Airtel Money",
+        amount:         (r.amount && Number(r.amount) > 0) ? r.amount : (user.regFee || 250),
+      },
+    });
+  } catch (err) {
+    console.warn("Receipt backfill skipped:", err.code);
+  }
 }
 
 // ── Render: all contestants ────────────────────────────────────

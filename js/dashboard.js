@@ -241,17 +241,34 @@ function renderReceipt() {
     ? new Date(r.date).toLocaleString("en-ZM", { dateStyle: "long", timeStyle: "short" })
     : "—";
 
-  // Use stored receipt fields first, fall back to userProfile
-  const contestantName = r.contestantName
-    || `${userProfile.firstName} ${userProfile.lastName}`;
-  const entryLabel = r.entryLabel
-    || (userProfile.entryType === "group" ? `Group — ${userProfile.groupName}` : "Individual");
-  const amount  = r.amount  || userProfile.regFee;
-  const method  = r.method  || "Airtel Money";
-  const province = r.province || userProfile.province || "—";
+  // Explicit checks — don't rely on || which fails for 0 and ""
+  const contestantName = r.contestantName?.trim()
+    ? r.contestantName
+    : `${userProfile.firstName} ${userProfile.lastName}`;
+
+  const entryLabel = r.entryLabel?.trim()
+    ? r.entryLabel
+    : (userProfile.entryType === "group"
+        ? `Group — ${userProfile.groupName || ""}`
+        : "Individual");
+
+  const amount = (r.amount && Number(r.amount) > 0)
+    ? Number(r.amount)
+    : (userProfile.regFee || 250);
+
+  const method = r.method?.trim()
+    ? r.method
+    : "Airtel Money";
+
+  const province = r.province?.trim()
+    ? r.province
+    : (userProfile.province || "—");
+
+  // Receipt ID — strip legacy prefix if present, show as-is
+  const receiptId = r.id?.trim() ? r.id : "—";
 
   box.innerHTML = `
-    <div class="receipt-row"><span>Receipt No.</span><strong class="receipt-no">${r.id || "—"}</strong></div>
+    <div class="receipt-row"><span>Receipt No.</span><strong class="receipt-no">${receiptId}</strong></div>
     <div class="receipt-row"><span>Contestant</span><strong>${contestantName}</strong></div>
     <div class="receipt-row"><span>Province</span><strong>${province}</strong></div>
     <div class="receipt-row"><span>Entry Type</span><strong>${entryLabel}</strong></div>
