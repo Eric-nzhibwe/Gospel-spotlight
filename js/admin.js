@@ -13,6 +13,7 @@ import {
   orderBy,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+import { initEmailJS, sendConfirmationEmail } from "./emailjs-config.js";
 
 // ── State ─────────────────────────────────────────────────────
 let allContestants = [];
@@ -29,6 +30,7 @@ onAuthStateChanged(auth, (user) => {
 
 // Wait for DOM then start listeners
 document.addEventListener("DOMContentLoaded", () => {
+  initEmailJS();
   startListeners();
 });
 
@@ -382,6 +384,28 @@ document.getElementById("confirmModalBtn").addEventListener("click", async () =>
       },
     });
     showToast("✓ Payment confirmed. Contestant dashboard updated.", "success");
+
+    // ── Send confirmation email to contestant ─────────────────
+    const user = allContestants.find(u => u.uid === userId) || {};
+    if (user.email) {
+      const confirmedDate = new Date().toLocaleString("en-ZM", {
+        dateStyle: "long", timeStyle: "short",
+      });
+      const sent = await sendConfirmationEmail({
+        toEmail:       user.email,
+        toName:        user.firstName || "Contestant",
+        receiptNo,
+        entryLabel:    pendingAction.entryLabel || "Individual",
+        amount:        Number(expectedAmt),
+        tid:           reference,
+        confirmedDate,
+      });
+      if (sent) {
+        showToast("✓ Confirmed & confirmation email sent.", "success");
+      } else {
+        showToast("✓ Confirmed. Email not sent — check EmailJS config.", "success");
+      }
+    }
   } catch (err) {
     showToast("Error confirming payment. Try again.", "error");
     console.error(err);
