@@ -213,6 +213,9 @@ function initFeeStatus() {
 }
 
 // ── Payment section — amounts personalised per user ───────────
+// Airtel Money recipient number — update this when the number is confirmed
+const AIRTEL_PAYMENT_NUMBER = "0971234567";   // ← replace with the real number
+
 function initPaymentSection() {
   const fee     = userProfile.regFee || 250;
   const isGroup = userProfile.entryType === "group";
@@ -226,8 +229,26 @@ function initPaymentSection() {
   set("feeSummaryAmount", `K${fee}.00`);
   set("feeSummaryTotal",  `K${fee}.00`);
   set("mmPayAmount",      `K${fee}`);
+  set("mmPayNumber",      AIRTEL_PAYMENT_NUMBER);
   set("mmPayRef",         name);
   set("refHint",          `After sending K${fee} via Airtel Money, enter the transaction reference from your SMS confirmation below.`);
+
+  // ── USSD dial link ────────────────────────────────────────────
+  // Airtel Zambia send-money: *115*3*RECIPIENT*AMOUNT#
+  // %23 = URL-encoded # so the tel: URI doesn't break
+  const ussdCode = `*115*3*${AIRTEL_PAYMENT_NUMBER}*${fee}%23`;
+  const dialBtn  = document.getElementById("ussdDialBtn");
+  const btnLabel = document.getElementById("ussdBtnLabel");
+  const deskCode = document.getElementById("ussdDesktopCode");
+
+  if (dialBtn)  dialBtn.href           = `tel:${ussdCode}`;
+  if (btnLabel) btnLabel.textContent   = `Dial to Pay K${fee} via Airtel Money`;
+  if (deskCode) deskCode.textContent   = `*115*3*${AIRTEL_PAYMENT_NUMBER}*${fee}#`;
+
+  // Show USSD dial button on mobile, plain-text code on desktop
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  document.getElementById("ussdBlock")?.classList.toggle("hidden", !isMobile);
+  document.getElementById("ussdDesktopNote")?.classList.toggle("hidden", isMobile);
 }
 
 // ── Receipt ───────────────────────────────────────────────────

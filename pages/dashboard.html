@@ -189,8 +189,8 @@
                   <strong>Gospel Spotlight 2027</strong>
                 </div>
                 <div class="pd-row">
-                  <span>Number</span>
-                  <strong>097X XXX XXX</strong>
+                  <span>Airtel Number</span>
+                  <strong id="mmPayNumber">—</strong>
                 </div>
                 <div class="pd-row">
                   <span>Amount</span>
@@ -201,6 +201,23 @@
                   <strong id="mmPayRef">—</strong>
                 </div>
               </div>
+
+              <!-- USSD dial button — mobile only -->
+              <div class="ussd-block" id="ussdBlock">
+                <p class="ussd-label"><i class="fa-solid fa-mobile-screen-button"></i> On mobile? Tap to open your dialler pre-filled:</p>
+                <a class="ussd-btn" id="ussdDialBtn" href="#" role="button">
+                  <i class="fa-solid fa-phone"></i>
+                  <span id="ussdBtnLabel">Dial to Pay via Airtel Money</span>
+                </a>
+                <p class="ussd-note"><i class="fa-solid fa-circle-info"></i> This opens your dialler with the payment code ready — just press <strong>Call</strong>.</p>
+              </div>
+
+              <!-- Desktop fallback — shown when tel: links won't work -->
+              <div class="ussd-desktop-note" id="ussdDesktopNote">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+                Open your Airtel Money app or dial <strong id="ussdDesktopCode">—</strong> on your phone to send the payment.
+              </div>
+
               <p class="pm-note"><i class="fa-solid fa-lightbulb"></i> Send the exact amount shown. You will receive an SMS with a transaction reference — save it, you'll need it in Step 2.</p>
             </div>
 
